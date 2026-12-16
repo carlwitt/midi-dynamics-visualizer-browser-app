@@ -1,4 +1,5 @@
-import { CHORD_WINDOW_MS } from './notes.mjs?v=e1b4521b9b66'
+import { PianoRoll } from './roll.js?v=6537ba0e5038'
+import { CHORD_WINDOW_MS } from './notes.mjs?v=539c902f28db'
 export const $ = (id) => document.getElementById(id)
 const name = (pitch) =>
   'C C♯ D D♯ E F F♯ G G♯ A A♯ B'.split(' ')[pitch % 12] +
@@ -55,19 +56,27 @@ function renderTiming(chord) {
     .join('')
 }
 
-export function renderNotes(state, connected, timing) {
+const roll = new PianoRoll(name)
+
+export function renderNotes(state, connected, mode) {
   const notes = [...state.notes.values()].sort(
     (a, b) => a.pitch - b.pitch || a.channel - b.channel
   )
   $('pedal').textContent = state.sustain.size ? 'Sustain on' : 'Sustain off'
   $('pedal').classList.toggle('on', !!state.sustain.size)
-  if (timing) renderTiming(state.chord)
-  else renderVelocity(notes, connected)
+  roll.update(mode === 'roll' ? state : null)
+  if (mode === 'timing') renderTiming(state.chord)
+  else {
+    const velocities = notes.map((n) => n.value)
+    $('count').textContent = notes.length
+    $('spread').textContent =
+      notes.length > 1 ? Math.max(...velocities) - Math.min(...velocities) : '—'
+    if (mode === 'velocity') renderVelocity(notes, connected)
+  }
   renderKeyboard(notes)
 }
 
 function renderVelocity(notes, connected) {
-  const values = notes.map((n) => n.value)
   $('bars').style.minWidth = notes.length * 56 + 'px'
   $('bars').innerHTML = notes
     .map(
@@ -85,9 +94,6 @@ function renderVelocity(notes, connected) {
         '</span></div>'
     )
     .join('')
-  $('count').textContent = notes.length
-  $('spread').textContent =
-    notes.length > 1 ? Math.max(...values) - Math.min(...values) : '—'
   $('empty').hidden = !!notes.length
   $('empty').innerHTML = connected
     ? '<b>Play a chord</b><p>Hold the keys to compare velocities.</p>'

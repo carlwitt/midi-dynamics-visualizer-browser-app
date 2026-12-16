@@ -13,9 +13,13 @@ On a Mac, you can also [connect via Audio MIDI Setup](https://support.apple.com/
 
 **Chord timing** plots one dot per note. The first strike is at 0 ms. The large number measures the gap between the first and last note. Dots line up vertically for simultaneous MIDI events. The scale expands from 40 to 80 or 160 ms for wider chords.
 
-Notes within 160 ms of the first strike form a chord. Repeating a key on the same channel or playing after this window starts a new attempt. The result stays visible through note releases and pedal changes. Switch modes without losing the last timing result. Reset clears both views.
+Notes within 160 ms of the first strike form a chord. Repeating a key on the same channel or playing after this window starts a new attempt. The result stays visible through note releases and pedal changes. Switch modes without losing the last timing result. Reset clears all views.
 
 Timing uses Web MIDI event timestamps or the keyboard’s embedded Bluetooth LE MIDI timestamps. Keyboard scanning, transport and timestamp resolution can affect the measurements.
+
+**Piano roll** shows the last six seconds of playing. Higher pitches appear higher up. Each bar starts at the strike and runs until the note stops. The velocity scale goes from blue (soft) through mint to gold (loud). Stripes mark pedal sustain. Hover over a bar for its pitch, velocity and MIDI channel when the numeric label doesn't fit.
+
+**Pause roll** freezes the displayed passage while MIDI input continues. **Resume live** jumps to the latest six seconds. Switching modes retains recent notes. Reset clears all three views.
 
 ## Development
 
@@ -25,6 +29,7 @@ Run `python3 -m http.server 8765 --bind 127.0.0.1` from the repository root and 
 - `app.js` manages MIDI ports and connection events.
 - `ble-midi.mjs` connects to the Bluetooth LE MIDI service and decodes MIDI notifications.
 - `notes.mjs` tracks notes and pedal state per channel.
+- `roll.js` draws the scrolling piano roll and handles pause and resume.
 - `view.js` renders the chart, keyboard, and browser diagnostics.
 
 After changing scripts or styles, run `node assets.mjs --write` and commit the updated import URLs together with the changes. This keeps browsers from using cached scripts with a newer page. Run `node --test` to check cache keys and MIDI behavior. No dependencies or build step are needed.

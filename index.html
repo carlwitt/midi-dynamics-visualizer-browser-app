@@ -2,8 +2,8 @@
 <html lang="en">
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Keyweight · MIDI velocity and chord timing</title>
-  <link rel="stylesheet" href="./style.css?v=ce8316ebdb32" />
+  <title>Keyweight · MIDI velocity, chord timing and piano roll</title>
+  <link rel="stylesheet" href="./style.css?v=b9bfa713eea5" />
   <header>
     <strong><i></i>Keyweight</strong>
     <div class="controls">
@@ -58,6 +58,7 @@
         <div class="modes" role="group" aria-label="Practice mode">
           <button id="velocityMode" aria-pressed="true">Note velocity</button>
           <button id="timingMode" aria-pressed="false">Chord timing</button>
+          <button id="rollMode" aria-pressed="false">Piano roll</button>
         </div>
       </div>
       <div class="plot" id="velocityPlot">
@@ -84,6 +85,23 @@
           </div>
         </div>
       </div>
+      <div id="rollPlot" hidden>
+        <div class="rollTools">
+          <div class="legend">
+            Velocity <span>1</span>
+            <div></div>
+            <span>127</span>
+          </div>
+          <button id="pauseRoll" aria-pressed="false">Pause roll</button>
+        </div>
+        <div id="rollAxis"></div>
+        <div id="rollBody">
+          <div id="rollRows"></div>
+          <div id="rollTime"></div>
+          <div id="rollBars"></div>
+          <div id="rollEmpty">Play a few notes to see them here.</div>
+        </div>
+      </div>
       <div class="stats">
         <span>Notes <b id="count">0</b></span>
         <span
@@ -91,7 +109,9 @@
           <b id="spread">—</b></span
         >
         <span id="pedal">Sustain off</span>
-        <button id="clear" title="Clear notes and timing">Reset</button>
+        <button id="clear" title="Clear notes, timing and piano roll">
+          Reset
+        </button>
       </div>
     </section>
     <div id="keyboard" aria-label="Piano keyboard"></div>
@@ -99,5 +119,5 @@
       Bars show how hard you struck each key, from 1 to 127.
     </footer>
   </main>
-  <script type="module" src="./app.js?v=7356cbb661fc"></script>
+  <script type="module" src="./app.js?v=bb952ccb45d6"></script>
 </html>

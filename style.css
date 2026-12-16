@@ -405,3 +405,175 @@ footer {
     font-size: 18px;
   }
 }
+
+#rollPlot {
+  --rail: 46px;
+  --soft: #8899ed;
+  --loud: #ffce75;
+  padding: 16px 0 20px;
+}
+.rollTools,
+.legend {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.rollTools {
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.legend {
+  color: var(--muted);
+  font-size: 13px;
+}
+.legend div {
+  width: clamp(54px, 12vw, 126px);
+  height: 8px;
+  border-radius: 8px;
+  background: linear-gradient(to right, var(--soft), var(--mint), var(--loud));
+}
+#pauseRoll {
+  padding: 8px 12px;
+  font-size: 13px;
+}
+#rollAxis,
+#rollBody {
+  position: relative;
+  margin-right: 22px;
+}
+#rollAxis {
+  margin-left: var(--rail);
+  height: 24px;
+  color: var(--muted);
+  font-size: 12px;
+}
+#rollAxis span {
+  position: absolute;
+  transform: translateX(50%);
+}
+#rollAxis span:first-child {
+  color: var(--mint);
+}
+#rollBody {
+  height: clamp(320px, 47vh, 560px);
+}
+#rollRows,
+#rollTime,
+#rollBars,
+#rollEmpty {
+  position: absolute;
+  inset: 0;
+}
+#rollRows {
+  display: flex;
+  flex-direction: column;
+}
+#rollRows div {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  background: #202630;
+  box-shadow: inset 0 -1px #191d25;
+  color: var(--muted);
+  font-size: 12px;
+  padding-left: 6px;
+}
+#rollRows .accidental {
+  background: #151922;
+}
+#rollRows .octave {
+  color: #eef2fa;
+  font-weight: 700;
+  box-shadow: inset 0 -1px #485364;
+}
+#rollBars,
+#rollTime {
+  left: var(--rail);
+}
+#rollTime div {
+  position: absolute;
+  height: 100%;
+  border-right: 1px solid #ffffff1a;
+}
+#rollTime div:first-child {
+  border-color: var(--mint);
+}
+#rollBars {
+  overflow: hidden;
+}
+.rollNote {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 4px;
+  border-block: 1px solid #151922;
+  border-radius: 4px;
+  background: var(--mint);
+  background: color-mix(
+    in srgb,
+    color-mix(
+      in srgb,
+      var(--soft),
+      var(--mint) clamp(0%, calc(var(--strength) * 200%), 100%)
+    ),
+    var(--loud) clamp(0%, calc(var(--strength) * 200% - 100%), 100%)
+  );
+}
+.rollNote::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: var(--tail);
+  background: repeating-linear-gradient(
+    120deg,
+    #12182755 0 2px,
+    transparent 2px 6px
+  );
+}
+.rollNote span {
+  position: absolute;
+  right: 3px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #121923;
+  line-height: 1;
+}
+.rollNote .shortNote {
+  color: white;
+  text-shadow: 0 1px 3px #000;
+  background: #101217cc;
+  border-radius: 3px;
+  padding: 1px 2px;
+}
+#rollEmpty {
+  text-align: center;
+  align-content: center;
+  font-size: 16px;
+  color: #d5dce7;
+  background: radial-gradient(ellipse closest-side, #191d25 38%, transparent);
+  pointer-events: none;
+}
+@media (max-width: 640px) {
+  .modes {
+    width: 100%;
+  }
+  .modes button {
+    flex: auto;
+    padding-inline: 4px;
+  }
+  #rollPlot {
+    --rail: 34px;
+  }
+  #rollAxis span:nth-child(even) {
+    display: none;
+  }
+  .legend {
+    gap: 5px;
+  }
+  #pauseRoll {
+    font-size: 12px;
+    padding: 8px;
+  }
+}

@@ -76,7 +76,7 @@ export async function openBluetoothMidi(device, receive, onDisconnect) {
     for (const { data, tick } of decodeMidiPacket(event.target.value)) {
       messages.push({ data, timeStamp: clock.unwrap(tick, event.timeStamp) })
     }
-    receive(messages)
+    receive(messages, event.timeStamp)
   }
   function detach() {
     characteristic?.removeEventListener('characteristicvaluechanged', notify)

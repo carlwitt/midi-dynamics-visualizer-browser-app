@@ -1,23 +1,30 @@
-import { MIDI_SERVICE, openBluetoothMidi } from './ble-midi.mjs?v=92fc23785c5f'
-import { Notes } from './notes.mjs?v=e1b4521b9b66'
-import { $, renderNotes, status, checkSupport } from './view.js?v=ffc380f285ea'
-let timing = false
-function setMode(showTiming) {
-  timing = showTiming
-  $('velocityMode').setAttribute('aria-pressed', String(!timing))
-  $('timingMode').setAttribute('aria-pressed', String(timing))
-  $('velocityPlot').hidden = timing
-  $('timingPlot').hidden = !timing
-  $('spreadLabel').textContent = timing ? 'Chord window' : 'Velocity spread'
-  $('hint').textContent = timing
-    ? 'Each dot shows when a note started. A vertical line of dots means the notes landed together.'
-    : 'Bars show how hard you struck each key, from 1 to 127. Purple bars show notes held by the pedal.'
+import { MIDI_SERVICE, openBluetoothMidi } from './ble-midi.mjs?v=cf674228490a'
+import { Notes } from './notes.mjs?v=539c902f28db'
+import { $, renderNotes, status, checkSupport } from './view.js?v=b4e0f37b3ed2'
+const hints = {
+  velocity:
+    'Bars show how hard you struck each key, from 1 to 127. Purple bars show notes held by the pedal.',
+  timing:
+    'Each dot shows when a note started. A vertical line of dots means the notes landed together.',
+  roll: 'Brighter, warmer bars mean higher velocity. Stripes show sustain after key release.',
+}
+let mode
+function setMode(selected) {
+  mode = selected
+  for (const key of Object.keys(hints)) {
+    $(key + 'Mode').setAttribute('aria-pressed', String(mode === key))
+    $(key + 'Plot').hidden = mode !== key
+  }
+  $('spreadLabel').textContent =
+    mode === 'timing' ? 'Chord window' : 'Velocity spread'
+  $('hint').textContent = hints[mode]
   render()
 }
-$('velocityMode').onclick = () => setMode(false)
-$('timingMode').onclick = () => setMode(true)
+for (const key of Object.keys(hints)) {
+  $(key + 'Mode').onclick = () => setMode(key)
+}
 function render() {
-  renderNotes(state, Boolean(input || closeBluetooth), timing)
+  renderNotes(state, Boolean(input || closeBluetooth), mode)
 }
 let state = new Notes(),
   access,
@@ -127,10 +134,14 @@ $('bluetooth').onclick = async () => {
     status('Connecting to ' + name + '…')
     closeBluetooth = await openBluetoothMidi(
       device,
-      (messages) => {
+      (messages, arrival) => {
+        if (!messages.length) return
+        // Put this Bluetooth packet on the browser timeline for scrolling.
+        // Keep device timestamps for chord timing between packets.
+        const offset = arrival - messages.at(-1).timeStamp
         let changed = false
         for (const { data, timeStamp } of messages) {
-          if (state.receive(data, timeStamp)) changed = true
+          if (state.receive(data, timeStamp, timeStamp + offset)) changed = true
         }
         if (changed) render()
       },
@@ -193,4 +204,4 @@ $('connect').onclick = async () => {
     busy(false)
   }
 }
-setMode(false)
+setMode('velocity')

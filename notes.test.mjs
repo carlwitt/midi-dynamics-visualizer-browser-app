@@ -96,3 +96,51 @@ test('a repeated key starts another attempt within the window', () => {
     ]
   )
 })
+
+test('piano roll keeps separate strokes and distinguishes sustain from physical hold', () => {
+  const state = new Notes()
+  state.receive([144, 60, 29], 0)
+  state.receive([176, 64, 127], 50)
+  state.receive([144, 60, 0], 100)
+  state.receive([144, 60, 114], 300)
+  state.receive([128, 60, 40], 440)
+  state.receive([176, 64, 0], 750)
+  assert.deepEqual(
+    state.history.map((n) => [n.start, n.released, n.end, n.value]),
+    [
+      [0, 100, 300, 29],
+      [300, 440, 750, 114],
+    ]
+  )
+})
+
+test('piano roll discards old releases while keeping long notes, including across channels', () => {
+  const state = new Notes()
+  state.receive([144, 60, 40], 0)
+  state.receive([145, 60, 98], 200)
+  state.receive([177, 120, 0], 300)
+  state.pruneHistory(6299)
+  assert.equal(state.history.length, 2)
+  state.pruneHistory(6300)
+  assert.deepEqual(
+    state.history.map((n) => n.channel),
+    [0]
+  )
+  state.receive([176, 123, 0], 7000)
+  assert.equal(state.history[0].end, 7000)
+  state.pruneHistory(13000)
+  assert.equal(state.history.length, 0)
+})
+
+test('Bluetooth roll uses the browser clock while timing keeps device offsets', () => {
+  const state = new Notes()
+  state.receive([144, 60, 52], 8182, 50000)
+  state.receive([144, 64, 78], 8200, 50021)
+  assert.deepEqual(
+    state.history.map((n) => n.start),
+    [50000, 50021]
+  )
+  assert.equal(state.chord.get(64).offset, 18)
+  state.receive([128, 60, 0], 8460, 50280)
+  assert.equal(state.history[0].end, 50280)
+})

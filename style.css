@@ -2,15 +2,25 @@
   box-sizing: border-box;
 }
 :root {
-  color-scheme: dark;
-  --mint: #88efd0;
-  --line: #30353e;
-  --muted: #a3acbb;
+  color-scheme: light;
+  --paper: #f5f1e9;
+  --surface: #fffcf6;
+  --ink: #322922;
+  --muted: #71655c;
+  --line: #ded6ca;
+  --accent: #994730;
+  --sage: #45634e;
+  --serif: Georgia, 'Times New Roman', serif;
+  --stripes: repeating-linear-gradient(
+    120deg,
+    #43221540 0 2px,
+    transparent 2px 6px
+  );
 }
 body {
   margin: 0;
-  background: #101217;
-  color: #f6f6f3;
+  background: var(--paper);
+  color: var(--ink);
   font: 15px system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
 }
@@ -25,28 +35,24 @@ button,
   align-items: center;
 }
 header,
-.top {
-  justify-content: space-between;
+main {
+  width: min(92%, 1060px);
+  margin: auto;
 }
 header {
-  padding: 18px 5%;
-  border-bottom: 1px solid #252932;
-  gap: 12px;
+  justify-content: space-between;
+  padding: clamp(16px, 2.8vh, 32px) 0 16px;
+  border-bottom: 1px solid var(--line);
+  gap: 15px;
   flex-wrap: wrap;
 }
 strong {
-  font-size: 21px;
-  letter-spacing: -0.8px;
-  gap: 13px;
+  font: bold 32px var(--serif);
+  letter-spacing: -1.6px;
+  gap: 10px;
 }
-i {
-  width: 5px;
-  height: 24px;
-  background: var(--mint);
-  border-radius: 3px;
-  margin: 0 8px;
-  box-shadow: -8px 6px 0 -0.5px var(--mint), 8px 3px 0 -0.5px var(--mint);
-  clip-path: inset(0 -10px 0);
+strong svg {
+  color: var(--accent);
 }
 .controls {
   gap: 10px;
@@ -54,13 +60,13 @@ i {
 }
 button,
 select {
-  background: #282e37;
-  color: inherit;
-  font: 600 14px system-ui;
-  border: none;
-  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font: 550 14px system-ui;
+  border: 1px solid #d5cabc;
+  border-radius: 8px;
   cursor: pointer;
-  padding: 10px 16px;
+  padding: 10px 15px;
   gap: 8px;
   max-width: 85vw;
 }
@@ -72,26 +78,35 @@ button:disabled {
   opacity: 0.6;
 }
 button:hover {
-  filter: brightness(1.13);
+  background: #efe6d9;
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
 }
 #connect {
-  background: var(--mint);
-  color: #11251f;
+  color: #fffaf0;
+  background: var(--ink);
+  border-color: var(--ink);
 }
-main {
-  width: min(92%, 1060px);
-  margin: clamp(18px, 4vh, 46px) auto;
+#connect:hover {
+  background: #524135;
+}
+.connection {
+  position: relative;
+  margin: 16px 0 20px;
+  font-size: 14px;
 }
 #status,
 footer,
 .stats {
-  font-size: 14px;
   color: var(--muted);
+  font-size: 14px;
 }
 #status {
   gap: 9px;
-  margin: 0 0 14px 4px;
   overflow-wrap: anywhere;
+  padding-right: 165px;
 }
 #status:before {
   content: '';
@@ -101,41 +116,63 @@ footer,
   border-radius: 50%;
   background: currentColor;
 }
-.live,
+#status.live,
 #pedal.on {
-  color: var(--mint) !important;
+  color: var(--sage);
+  font-weight: 600;
 }
 details {
-  margin: 0 4px 18px;
-  font-size: 14px;
   line-height: 1.55;
 }
 summary {
+  position: absolute;
+  right: 0;
+  top: 0;
   cursor: pointer;
-  color: var(--mint);
+  color: var(--accent);
 }
 details p {
-  margin: 8px 0;
+  margin: 10px 0;
 }
 section {
-  background: #191d25;
+  background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 22px;
-  padding: 24px 32px 0;
+  border-radius: 16px;
+  padding: 0 32px;
+  box-shadow: 0 3px 10px #51371d06;
 }
 .modes {
   display: flex;
-  background: #101217;
-  padding: 4px;
-  border-radius: 12px;
+  width: 100%;
+  gap: clamp(18px, 4vw, 48px);
+  border-bottom: 1px solid var(--line);
 }
 .modes button {
+  position: relative;
   background: transparent;
+  border: 0;
   color: var(--muted);
+  padding: 19px 0;
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: -0.3px;
+  border-radius: 0;
+}
+.modes button:hover {
+  color: var(--ink);
 }
 .modes [aria-pressed='true'] {
-  background: #293d3c;
-  color: var(--mint);
+  color: var(--accent);
+  font-weight: 650;
+}
+.modes [aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: currentColor;
 }
 #timingPlot {
   --label: 62px;
@@ -150,14 +187,14 @@ section {
   color: var(--muted);
 }
 #duration {
-  font-size: clamp(24px, 3vw, 34px);
-  color: var(--mint);
+  font: bold clamp(26px, 3vw, 36px) var(--serif);
+  color: var(--accent);
   letter-spacing: -1px;
 }
 #timeline {
   position: relative;
   margin-top: 36px;
-  height: clamp(190px, 43vh - 26px, 494px);
+  height: clamp(190px, 40vh - 26px, 494px);
   isolation: isolate;
 }
 #ticks {
@@ -168,10 +205,10 @@ section {
 #ticks span {
   position: absolute;
   height: 100%;
-  border-left: 1px dashed #3f4653;
+  border-left: 1px dashed var(--line);
 }
 #ticks span:first-child {
-  border-left: 1px solid #599689;
+  border-left: 1px solid #c37e62;
 }
 #ticks small {
   position: absolute;
@@ -201,13 +238,13 @@ section {
 }
 .track {
   height: 1px;
-  background: #343b46;
+  background: var(--line);
 }
 .delay {
   position: relative;
   height: 3px;
   top: -1px;
-  background: #559887;
+  background: #c47c5e;
 }
 .delay::after {
   content: '';
@@ -218,22 +255,27 @@ section {
   border-radius: 50%;
   width: 14px;
   height: 14px;
-  background: var(--mint);
-  box-shadow: 0 0 0 5px #88efd01c;
+  background: var(--accent);
+  box-shadow: 0 0 0 5px #a44f3015;
 }
 #timingEmpty {
   position: absolute;
   inset: 0;
   text-align: center;
   align-content: center;
-  background: radial-gradient(ellipse closest-side, #191d25 55%, transparent);
+  background: radial-gradient(
+    ellipse closest-side,
+    var(--surface) 55%,
+    transparent
+  );
 }
 #timingEmpty b {
-  font-size: 22px;
+  font: normal 28px var(--serif);
+  letter-spacing: -0.6px;
 }
 .plot {
   position: relative;
-  height: clamp(250px, 43vh, 520px);
+  height: clamp(250px, 40vh, 520px);
   margin: 50px 0 48px 40px;
 }
 #grid,
@@ -246,7 +288,7 @@ section {
 #grid div {
   position: absolute;
   width: 100%;
-  border-top: 1px dashed #353b46;
+  border-top: 1px dashed var(--line);
 }
 #grid div:first-child {
   border-top-style: solid;
@@ -274,11 +316,11 @@ section {
   position: relative;
   flex: 1;
   max-width: 110px;
-  background: linear-gradient(#8cf1d2, #49bfa9);
+  box-shadow: inset 0 0 0 1px #63312012;
   border-radius: 8px 8px 0 0;
 }
 .bar.held {
-  background: linear-gradient(#c0b9fa, #8a82cc);
+  background-image: var(--stripes);
 }
 .bar b,
 .bar span {
@@ -298,10 +340,15 @@ section {
   text-align: center;
   align-content: center;
   pointer-events: none;
-  background: radial-gradient(ellipse closest-side, #191d25 55%, transparent);
+  background: radial-gradient(
+    ellipse closest-side,
+    var(--surface) 55%,
+    transparent
+  );
 }
 #empty b {
-  font-size: 22px;
+  font: normal 28px var(--serif);
+  letter-spacing: -0.6px;
 }
 p {
   margin: 6px;
@@ -315,7 +362,7 @@ p {
 }
 .stats b {
   margin-left: 4px;
-  color: white;
+  color: var(--ink);
 }
 #pedal {
   margin-left: auto;
@@ -327,17 +374,18 @@ p {
 }
 #keyboard {
   position: relative;
-  height: clamp(80px, 13vh, 150px);
-  margin: 24px 0 16px;
+  height: clamp(78px, 11vh, 140px);
+  margin: 18px 0 14px;
   user-select: none;
 }
 .key {
   position: absolute;
   height: 100%;
-  background: #e5e6e8;
-  border: 1px solid #101217;
+  background: #fffcf5;
+  border: 1px solid #c9bfb1;
+  box-shadow: inset 0 -3px #ede5d9;
   border-radius: 0 0 5px 5px;
-  color: #565c65;
+  color: #71655c;
   display: flex;
   align-items: end;
   justify-content: center;
@@ -346,19 +394,23 @@ p {
 }
 .black {
   height: 61%;
-  background: #222630;
+  background: var(--ink);
+  border-color: var(--ink);
   z-index: 1;
-  box-shadow: 0 3px #101217;
+  box-shadow: 0 3px #251d17;
 }
 .key.active {
-  background: var(--mint);
-  color: #13352a;
+  background: var(--key-fill);
+  color: var(--key-ink);
+  border-color: #61331c55;
+  box-shadow: inset 0 -3px #45230c25;
 }
 .key.held {
-  background: #b4acf6;
+  background-image: var(--stripes);
 }
 footer {
   text-align: center;
+  margin-bottom: 22px;
 }
 @media (max-width: 640px) {
   #timingPlot {
@@ -374,15 +426,16 @@ footer {
     gap: 6px;
   }
   .top button {
-    font-size: 12px;
-    padding: 9px 7px;
+    font-size: clamp(12px, 3.5vw, 14px);
+    padding: 16px 0;
+    justify-content: center;
   }
   .timingHeadline {
     font-size: 13px;
     gap: 6px;
   }
   section {
-    padding: 16px 12px 0;
+    padding: 0 12px;
   }
   .stats {
     gap: 10px;
@@ -402,14 +455,12 @@ footer {
     margin-left: auto;
   }
   strong {
-    font-size: 18px;
+    font-size: 28px;
   }
 }
 
 #rollPlot {
   --rail: 46px;
-  --soft: #8899ed;
-  --loud: #ffce75;
   padding: 16px 0 20px;
 }
 .rollTools,
@@ -430,7 +481,7 @@ footer {
   width: clamp(54px, 12vw, 126px);
   height: 8px;
   border-radius: 8px;
-  background: linear-gradient(to right, var(--soft), var(--mint), var(--loud));
+  box-shadow: inset 0 0 0 1px #6934171a;
 }
 #pauseRoll {
   padding: 8px 12px;
@@ -452,10 +503,10 @@ footer {
   transform: translateX(50%);
 }
 #rollAxis span:first-child {
-  color: var(--mint);
+  color: var(--accent);
 }
 #rollBody {
-  height: clamp(320px, 47vh, 560px);
+  height: clamp(304px, 40vh, 510px);
 }
 #rollRows,
 #rollTime,
@@ -473,19 +524,19 @@ footer {
   min-height: 0;
   display: flex;
   align-items: center;
-  background: #202630;
-  box-shadow: inset 0 -1px #191d25;
+  background: #fbf8f2;
+  box-shadow: inset 0 -1px var(--surface);
   color: var(--muted);
   font-size: 12px;
   padding-left: 6px;
 }
 #rollRows .accidental {
-  background: #151922;
+  background: #efe9df;
 }
 #rollRows .octave {
-  color: #eef2fa;
+  color: var(--ink);
   font-weight: 700;
-  box-shadow: inset 0 -1px #485364;
+  box-shadow: inset 0 -1px #cfc4b6;
 }
 #rollBars,
 #rollTime {
@@ -494,10 +545,10 @@ footer {
 #rollTime div {
   position: absolute;
   height: 100%;
-  border-right: 1px solid #ffffff1a;
+  border-right: 1px solid #5e493321;
 }
 #rollTime div:first-child {
-  border-color: var(--mint);
+  border-color: var(--accent);
 }
 #rollBars {
   overflow: hidden;
@@ -508,42 +559,28 @@ footer {
   align-items: center;
   justify-content: flex-end;
   min-width: 4px;
-  border-block: 1px solid #151922;
+  border-block: 1px solid var(--surface);
   border-radius: 4px;
-  background: var(--mint);
-  background: color-mix(
-    in srgb,
-    color-mix(
-      in srgb,
-      var(--soft),
-      var(--mint) clamp(0%, calc(var(--strength) * 200%), 100%)
-    ),
-    var(--loud) clamp(0%, calc(var(--strength) * 200% - 100%), 100%)
-  );
+  box-shadow: inset 0 0 0 1px #53301f18;
 }
 .rollNote::before {
   content: '';
   position: absolute;
   inset: 0 0 0 auto;
   width: var(--tail);
-  background: repeating-linear-gradient(
-    120deg,
-    #12182755 0 2px,
-    transparent 2px 6px
-  );
+  background: var(--stripes);
 }
 .rollNote span {
   position: absolute;
   right: 3px;
   font-size: 11px;
   font-weight: 700;
-  color: #121923;
+  color: inherit;
   line-height: 1;
 }
 .rollNote .shortNote {
-  color: white;
-  text-shadow: 0 1px 3px #000;
-  background: #101217cc;
+  color: var(--ink);
+  background: #fffcf6ee;
   border-radius: 3px;
   padding: 1px 2px;
 }
@@ -551,17 +588,22 @@ footer {
   text-align: center;
   align-content: center;
   font-size: 16px;
-  color: #d5dce7;
-  background: radial-gradient(ellipse closest-side, #191d25 38%, transparent);
+  color: var(--ink);
+  background: radial-gradient(
+    ellipse closest-side,
+    var(--surface) 38%,
+    transparent
+  );
   pointer-events: none;
 }
 @media (max-width: 640px) {
   .modes {
-    width: 100%;
+    gap: 0;
+    justify-content: space-between;
   }
   .modes button {
     flex: auto;
-    padding-inline: 4px;
+    padding-inline: 0;
   }
   #rollPlot {
     --rail: 34px;
@@ -575,5 +617,58 @@ footer {
   #pauseRoll {
     font-size: 12px;
     padding: 8px;
+  }
+}
+
+@media (max-width: 640px) {
+  header {
+    padding-bottom: 14px;
+  }
+  .connection {
+    margin: 12px 0 16px;
+  }
+  .connection,
+  #status {
+    font-size: 12px;
+  }
+  #status {
+    padding-right: 135px;
+  }
+  .controls {
+    gap: 6px;
+  }
+  .stats {
+    gap: 7px;
+  }
+  .stats b {
+    margin-left: 1px;
+  }
+  #clear {
+    padding: 5px;
+  }
+  #empty b,
+  #timingEmpty b {
+    font-size: 23px;
+  }
+}
+
+@media (max-height: 850px) and (min-width: 641px) {
+  header {
+    padding: 14px 0;
+  }
+  .connection {
+    margin: 12px 0;
+  }
+  .modes button {
+    padding-block: 14px;
+  }
+  .stats {
+    padding: 9px 0;
+  }
+  .rollTools {
+    margin-bottom: 10px;
+  }
+  #rollPlot {
+    padding: 12px 0;
   }
 }

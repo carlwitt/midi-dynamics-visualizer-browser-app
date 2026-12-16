@@ -3,9 +3,20 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Keyweight · MIDI velocity, chord timing and piano roll</title>
-  <link rel="stylesheet" href="./style.css?v=b9bfa713eea5" />
+  <link rel="stylesheet" href="./style.css?v=980cfda225e2" />
   <header>
-    <strong><i></i>Keyweight</strong>
+    <strong>
+      <svg
+        width="32"
+        height="32"
+        viewBox="0 0 32 32"
+        fill="currentColor"
+        aria-hidden="true"
+      >
+        <path d="M2 9l6-3v20l-6 3zM12 5l6-3v23l-6 3zM22 11l6-3v15l-6 3z" />
+      </svg>
+      Keyweight
+    </strong>
     <div class="controls">
       <select id="devices" aria-label="MIDI input" hidden></select>
       <button id="bluetooth">
@@ -39,20 +50,22 @@
     </div>
   </header>
   <main>
-    <div id="status" role="status">No device connected</div>
-    <details id="diagnostics">
-      <summary>Check MIDI support</summary>
-      <p id="environment"></p>
-      <p id="advice"></p>
-      <p id="bluetoothAdvice"></p>
-      <p>
-        On Mac, if your keyboard is already paired or missing from the picker,
-        open Audio MIDI Setup → Window → Show MIDI Studio → Configure Bluetooth.
-        Connect your keyboard there, then choose <b>Connect MIDI</b> here and
-        select its input.
-      </p>
-      <button id="copy">Copy app link</button>
-    </details>
+    <div class="connection">
+      <div id="status" role="status">No device connected</div>
+      <details id="diagnostics">
+        <summary>Check MIDI support</summary>
+        <p id="environment"></p>
+        <p id="advice"></p>
+        <p id="bluetoothAdvice"></p>
+        <p>
+          On Mac, if your keyboard is already paired or missing from the picker,
+          open Audio MIDI Setup → Window → Show MIDI Studio → Configure
+          Bluetooth. Connect your keyboard there, then choose
+          <b>Connect MIDI</b> here and select its input.
+        </p>
+        <button id="copy">Copy app link</button>
+      </details>
+    </div>
     <section>
       <div class="top">
         <div class="modes" role="group" aria-label="Practice mode">
@@ -88,9 +101,9 @@
       <div id="rollPlot" hidden>
         <div class="rollTools">
           <div class="legend">
-            Velocity <span>1</span>
-            <div></div>
-            <span>127</span>
+            Velocity <span id="soft"></span>
+            <div id="ramp"></div>
+            <span id="loud"></span>
           </div>
           <button id="pauseRoll" aria-pressed="false">Pause roll</button>
         </div>
@@ -119,5 +132,5 @@
       Bars show how hard you struck each key, from 1 to 127.
     </footer>
   </main>
-  <script type="module" src="./app.js?v=bb952ccb45d6"></script>
+  <script type="module" src="./app.js?v=b4a07ca129e1"></script>
 </html>

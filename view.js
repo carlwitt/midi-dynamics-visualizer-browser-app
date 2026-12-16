@@ -1,6 +1,15 @@
-import { PianoRoll } from './roll.js?v=6537ba0e5038'
+import {
+  velocityColor,
+  SOFT,
+  LOUD,
+  velocityGradient,
+} from './palette.mjs?v=5129677d21eb'
+import { PianoRoll } from './roll.js?v=ec6ec3b9b660'
 import { CHORD_WINDOW_MS } from './notes.mjs?v=539c902f28db'
 export const $ = (id) => document.getElementById(id)
+$('soft').textContent = '≤' + SOFT
+$('loud').textContent = '≥' + LOUD
+$('ramp').style.background = velocityGradient
 const name = (pitch) =>
   'C C♯ D D♯ E F F♯ G G♯ A A♯ B'.split(' ')[pitch % 12] +
   (Math.floor(pitch / 12) - 1)
@@ -81,17 +90,12 @@ function renderVelocity(notes, connected) {
   $('bars').innerHTML = notes
     .map(
       (n) =>
-        '<div class="bar ' +
-        (n.held ? 'held' : '') +
-        '" title="Channel ' +
-        (n.channel + 1) +
-        '" style="height:' +
-        (n.value / 127) * 100 +
-        '%"><b>' +
-        n.value +
-        '</b><span>' +
-        name(n.pitch) +
-        '</span></div>'
+        `<div class="bar ${n.held ? 'held' : ''}" title="Channel ${
+          n.channel + 1
+        }"
+      style="height:${(n.value / 127) * 100}%;background-color:${
+          velocityColor(n.value).fill
+        }"><b>${n.value}</b><span>${name(n.pitch)}</span></div>`
     )
     .join('')
   $('empty').hidden = !!notes.length
@@ -136,6 +140,11 @@ function renderKeyboard(notes) {
   }
   for (const key of keys.children) {
     const matching = notes.filter((n) => n.pitch === Number(key.dataset.note))
+    if (matching.length) {
+      const color = velocityColor(Math.max(...matching.map((n) => n.value)))
+      key.style.setProperty('--key-fill', color.fill)
+      key.style.setProperty('--key-ink', color.ink)
+    }
     key.classList.toggle('active', !!matching.length)
     key.classList.toggle(
       'held',

@@ -1,3 +1,4 @@
+import { velocityColor } from './palette.mjs?v=5129677d21eb'
 import { ROLL_MS } from './notes.mjs?v=539c902f28db'
 
 const $ = (id) => document.getElementById(id)
@@ -118,7 +119,9 @@ export class PianoRoll {
       if (!bar) {
         bar = document.createElement('div')
         bar.className = 'rollNote'
-        bar.style.setProperty('--strength', (note.value - 1) / 126)
+        const color = velocityColor(note.value)
+        bar.style.backgroundColor = color.fill
+        bar.style.color = color.ink
         bar.title =
           this.name(note.pitch) +
           ' · Velocity ' +

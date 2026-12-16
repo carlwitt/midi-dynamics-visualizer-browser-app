@@ -9,7 +9,9 @@ On a Mac, you can also [connect via Audio MIDI Setup](https://support.apple.com/
 
 ## Practice modes
 
-**Note velocity** shows how hard you struck each sounding key. Spread is the difference between the strongest and weakest sounding notes. Purple marks released keys still sounding under sustain. MIDI data stays in the browser.
+The color scale runs from honey at velocity 10 through terracotta at 55 to burgundy at 100. Softer and louder strikes use the end colors. The numbers, bar heights and spread still use the full MIDI range.
+
+**Note velocity** shows how hard you struck each sounding key. Spread is the difference between the strongest and weakest sounding notes. Stripes mark released keys still sounding under sustain. MIDI data stays in the browser.
 
 **Chord timing** plots one dot per note. The first strike is at 0 ms. The large number measures the gap between the first and last note. Dots line up vertically for simultaneous MIDI events. The scale expands from 40 to 80 or 160 ms for wider chords.
 
@@ -17,7 +19,7 @@ Notes within 160 ms of the first strike form a chord. Repeating a key on the sam
 
 Timing uses Web MIDI event timestamps or the keyboard’s embedded Bluetooth LE MIDI timestamps. Keyboard scanning, transport and timestamp resolution can affect the measurements.
 
-**Piano roll** shows the last six seconds of playing. Higher pitches appear higher up. Each bar starts at the strike and runs until the note stops. The velocity scale goes from blue (soft) through mint to gold (loud). Stripes mark pedal sustain. Hover over a bar for its pitch, velocity and MIDI channel when the numeric label doesn't fit.
+**Piano roll** shows the last six seconds of playing. Higher pitches appear higher up. Each bar starts at the strike and runs until the note stops. Colors match the velocity chart and keyboard. Stripes mark pedal sustain. Hover over a bar for its pitch, velocity and MIDI channel when the numeric label doesn't fit.
 
 **Pause roll** freezes the displayed passage while MIDI input continues. **Resume live** jumps to the latest six seconds. Switching modes retains recent notes. Reset clears all three views.
 
@@ -29,6 +31,7 @@ Run `python3 -m http.server 8765 --bind 127.0.0.1` from the repository root and 
 - `app.js` manages MIDI ports and connection events.
 - `ble-midi.mjs` connects to the Bluetooth LE MIDI service and decodes MIDI notifications.
 - `notes.mjs` tracks notes and pedal state per channel.
+- `palette.mjs` defines the shared velocity colors.
 - `roll.js` draws the scrolling piano roll and handles pause and resume.
 - `view.js` renders the chart, keyboard, and browser diagnostics.
 

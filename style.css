@@ -329,7 +329,6 @@ p {
   position: relative;
   height: clamp(80px, 13vh, 150px);
   margin: 24px 0 16px;
-  touch-action: none;
   user-select: none;
 }
 .key {

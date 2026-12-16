@@ -55,18 +55,18 @@ function renderTiming(chord) {
     .join('')
 }
 
-export function renderNotes(state, connected, demo, timing) {
+export function renderNotes(state, connected, timing) {
   const notes = [...state.notes.values()].sort(
     (a, b) => a.pitch - b.pitch || a.channel - b.channel
   )
   $('pedal').textContent = state.sustain.size ? 'Sustain on' : 'Sustain off'
   $('pedal').classList.toggle('on', !!state.sustain.size)
   if (timing) renderTiming(state.chord)
-  else renderVelocity(notes, connected, demo)
-  renderKeyboard(notes, demo)
+  else renderVelocity(notes, connected)
+  renderKeyboard(notes)
 }
 
-function renderVelocity(notes, connected, demo) {
+function renderVelocity(notes, connected) {
   const values = notes.map((n) => n.value)
   $('bars').style.minWidth = notes.length * 56 + 'px'
   $('bars').innerHTML = notes
@@ -89,23 +89,18 @@ function renderVelocity(notes, connected, demo) {
   $('spread').textContent =
     notes.length > 1 ? Math.max(...values) - Math.min(...values) : '—'
   $('empty').hidden = !!notes.length
-  $('empty').innerHTML =
-    connected || demo
-      ? '<b>Play a chord</b><p>Hold the keys to compare velocities.</p>'
-      : '<b>Ready to play?</b><p>Connect a MIDI keyboard or try the demo.</p>'
+  $('empty').innerHTML = connected
+    ? '<b>Play a chord</b><p>Hold the keys to compare velocities.</p>'
+    : '<b>Ready to play?</b><p>Connect a MIDI keyboard.</p>'
 }
 
-function renderKeyboard(notes, demo) {
+function renderKeyboard(notes) {
   const keys = $('keyboard')
-  const low = demo
-    ? 48
-    : Math.min(48, ...notes.map((n) => 12 * Math.floor(n.pitch / 12)))
-  const high = demo
-    ? 84
-    : Math.min(
-        127,
-        Math.max(84, ...notes.map((n) => 12 * Math.ceil(n.pitch / 12)))
-      )
+  const low = Math.min(48, ...notes.map((n) => 12 * Math.floor(n.pitch / 12)))
+  const high = Math.min(
+    127,
+    Math.max(84, ...notes.map((n) => 12 * Math.ceil(n.pitch / 12)))
+  )
   if (keys.dataset.range !== low + '-' + high) {
     keys.dataset.range = low + '-' + high
     const pitches = Array.from({ length: high - low + 1 }, (_, i) => low + i)

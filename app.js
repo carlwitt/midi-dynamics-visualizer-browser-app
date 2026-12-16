@@ -9,22 +9,21 @@ function setMode(showTiming) {
   $('velocityPlot').hidden = timing
   $('timingPlot').hidden = !timing
   $('spreadLabel').textContent = timing ? 'Chord window' : 'Velocity spread'
-  updateDemoControls()
+  $('hint').textContent = timing
+    ? 'Each dot shows when a note started. A vertical line of dots means the notes landed together.'
+    : 'Bars show how hard you struck each key, from 1 to 127. Purple bars show notes held by the pedal.'
   render()
 }
 $('velocityMode').onclick = () => setMode(false)
 $('timingMode').onclick = () => setMode(true)
 function render() {
-  renderNotes(state, Boolean(input || closeBluetooth), demo, timing)
+  renderNotes(state, Boolean(input || closeBluetooth), timing)
 }
 let state = new Notes(),
   access,
   input,
-  closeBluetooth,
-  demo = false
-const pointers = new Map()
+  closeBluetooth
 function reset() {
-  pointers.clear()
   state = new Notes()
   render()
 }
@@ -50,17 +49,16 @@ function selectInput(id) {
   $('devices').value = id
   const port = input
   port.onmidimessage = (event) => {
-    if (!demo && input === port && state.receive(event.data, event.timeStamp))
-      render()
+    if (input === port && state.receive(event.data, event.timeStamp)) render()
   }
   status('Opening MIDI input…')
   port
     .open()
     .then(() => {
-      if (input === port && !demo) status(port.name || 'MIDI connected', true)
+      if (input === port) status(port.name || 'MIDI connected', true)
     })
     .catch(() => {
-      if (input === port && !demo)
+      if (input === port)
         status('Cannot open this input. Check your keyboard and reconnect.')
     })
 }
@@ -71,8 +69,7 @@ function refresh(reopen = false) {
   $('devices').replaceChildren(
     ...ports.map((p) => new Option(p.name || p.id, p.id))
   )
-  $('devices').hidden = demo || ports.length < 2
-  if (demo) return
+  $('devices').hidden = ports.length < 2
   if (!reopen && input && ports.includes(input)) $('devices').value = input.id
   else
     selectInput(ports.find((port) => port.id === input?.id)?.id ?? ports[0]?.id)
@@ -92,7 +89,7 @@ $('copy').onclick = async () => {
   }
 }
 function busy(pending) {
-  for (const id of ['connect', 'bluetooth', 'demo', 'devices']) {
+  for (const id of ['connect', 'bluetooth', 'devices']) {
     $(id).disabled = pending
   }
 }
@@ -100,10 +97,8 @@ function stopBluetooth(message) {
   closeBluetooth?.()
   closeBluetooth = undefined
   $('bluetoothLabel').textContent = 'Bluetooth MIDI'
-  if (!demo) {
-    reset()
-    status(message)
-  }
+  reset()
+  status(message)
 }
 $('bluetooth').onclick = async () => {
   if (closeBluetooth) return stopBluetooth('Bluetooth MIDI disconnected')
@@ -123,14 +118,12 @@ $('bluetooth').onclick = async () => {
     access = undefined
     releaseInput()
     $('devices').hidden = true
-    if (demo) toggleDemo()
     reset()
     const name = device.name || 'MIDI keyboard'
     status('Connecting to ' + name + '…')
     closeBluetooth = await openBluetoothMidi(
       device,
       (messages) => {
-        if (demo) return
         let changed = false
         for (const { data, timeStamp } of messages) {
           if (state.receive(data, timeStamp)) changed = true
@@ -156,7 +149,7 @@ $('bluetooth').onclick = async () => {
       ? 'Allow Bluetooth access for your browser in system and site settings, then try again.'
       : 'Check that your keyboard supports Bluetooth LE MIDI. ' + error.message
     $('diagnostics').open = true
-    if (!input && !demo)
+    if (!input)
       status(
         cancelled
           ? 'No Bluetooth MIDI device selected'
@@ -176,11 +169,6 @@ $('connect').onclick = async () => {
     if (closeBluetooth) stopBluetooth('Switching MIDI inputs…')
     if (access) access.onstatechange = null
     access = next
-    if (demo) {
-      // Restore the controls without reopening an old port.
-      demo = false
-      updateDemoControls()
-    }
     $('diagnostics').open = false
     access.onstatechange = () => refresh()
     refresh(true)
@@ -199,62 +187,4 @@ $('connect').onclick = async () => {
     busy(false)
   }
 }
-function updateDemoControls() {
-  $('demo').textContent = demo ? 'Exit demo' : 'Try demo'
-  $('hint').textContent = timing
-    ? 'Each dot shows when a note started. A vertical line of dots means the notes landed together.'
-    : demo
-    ? 'Tap the piano to try a new chord. Play lower on a key for higher velocity.'
-    : 'Bars show how hard you struck each key, from 1 to 127. Purple bars show notes held by the pedal.'
-}
-function toggleDemo() {
-  demo = !demo
-  updateDemoControls()
-  reset()
-  if (demo) {
-    $('devices').hidden = true
-    status('Demo · Sample chord')
-    for (const [pitch, v, offset] of [
-      [64, 39, 0],
-      [60, 52, 6],
-      [71, 108, 11],
-      [67, 65, 23],
-    ])
-      state.receive([144, pitch, v], offset)
-    render()
-  } else if (closeBluetooth) {
-    status('Bluetooth MIDI connected', true)
-  } else if (access) {
-    refresh(true)
-  } else status('No device connected')
-}
-$('demo').onclick = toggleDemo
-$('keyboard').onpointerdown = (e) => {
-  if (!demo || !e.target.dataset.note) return
-  if (!pointers.size) reset()
-  status('Demo · On-screen keyboard')
-  const rect = e.target.getBoundingClientRect()
-  const pitch = Number(e.target.dataset.note)
-  e.target.setPointerCapture(e.pointerId)
-  pointers.set(e.pointerId, pitch)
-  state.receive(
-    [
-      144,
-      pitch,
-      Math.max(
-        1,
-        Math.min(127, Math.round(((e.clientY - rect.top) / rect.height) * 127))
-      ),
-    ],
-    e.timeStamp
-  )
-  render()
-}
-$('keyboard').onlostpointercapture = (e) => {
-  const pitch = pointers.get(e.pointerId)
-  if (pitch === undefined) return
-  pointers.delete(e.pointerId)
-  if (![...pointers.values()].includes(pitch)) state.receive([128, pitch, 0])
-  render()
-}
-render()
+setMode(false)

@@ -1,6 +1,6 @@
-import { MIDI_SERVICE, openBluetoothMidi } from './ble-midi.mjs'
-import { Notes } from './notes.mjs'
-import { $, renderNotes, status, checkSupport } from './view.js'
+import { MIDI_SERVICE, openBluetoothMidi } from './ble-midi.mjs?v=92fc23785c5f'
+import { Notes } from './notes.mjs?v=e1b4521b9b66'
+import { $, renderNotes, status, checkSupport } from './view.js?v=ffc380f285ea'
 let timing = false
 function setMode(showTiming) {
   timing = showTiming
@@ -89,8 +89,10 @@ $('copy').onclick = async () => {
   }
 }
 function busy(pending) {
-  for (const id of ['connect', 'bluetooth', 'devices']) {
-    $(id).disabled = pending
+  for (const control of document.querySelectorAll(
+    '.controls :is(button, select)'
+  )) {
+    control.disabled = pending
   }
 }
 function stopBluetooth(message) {
@@ -108,12 +110,14 @@ $('bluetooth').onclick = async () => {
       'Direct Bluetooth unavailable. Try Connect MIDI through your system.'
     )
   }
-  busy(true)
   let device
   try {
+    busy(true)
+    $('bluetoothLabel').textContent = 'Select keyboard…'
     device = await navigator.bluetooth.requestDevice({
       filters: [{ services: [MIDI_SERVICE] }],
     })
+    $('bluetoothLabel').textContent = 'Connecting…'
     if (access) access.onstatechange = null
     access = undefined
     releaseInput()
@@ -135,7 +139,6 @@ $('bluetooth').onclick = async () => {
           'Keyboard disconnected. Choose Bluetooth MIDI to reconnect.'
         )
     )
-    $('bluetoothLabel').textContent = 'Disconnect Bluetooth'
     $('diagnostics').open = false
     status(name + ' · Bluetooth MIDI', true)
     render()
@@ -156,6 +159,9 @@ $('bluetooth').onclick = async () => {
           : 'Bluetooth MIDI connection failed'
       )
   } finally {
+    $('bluetoothLabel').textContent = closeBluetooth
+      ? 'Disconnect Bluetooth'
+      : 'Bluetooth MIDI'
     busy(false)
   }
 }
@@ -163,8 +169,8 @@ if (checkSupport() && !navigator.bluetooth?.requestDevice)
   showIssue('MIDI unavailable in this window')
 $('connect').onclick = async () => {
   if (checkSupport()) return showIssue('Web MIDI unavailable in this window')
-  busy(true)
   try {
+    busy(true)
     const next = await navigator.requestMIDIAccess()
     if (closeBluetooth) stopBluetooth('Switching MIDI inputs…')
     if (access) access.onstatechange = null

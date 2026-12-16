@@ -1,4 +1,4 @@
-import { CHORD_WINDOW_MS } from './notes.mjs'
+import { CHORD_WINDOW_MS } from './notes.mjs?v=e1b4521b9b66'
 export const $ = (id) => document.getElementById(id)
 const name = (pitch) =>
   'C C♯ D D♯ E F F♯ G G♯ A A♯ B'.split(' ')[pitch % 12] +

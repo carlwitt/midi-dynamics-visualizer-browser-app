@@ -27,6 +27,6 @@ Run `python3 -m http.server 8765 --bind 127.0.0.1` from the repository root and 
 - `notes.mjs` tracks notes and pedal state per channel.
 - `view.js` renders the chart, keyboard, and browser diagnostics.
 
-Run `node --test` to test MIDI behavior. No dependencies or build step are needed.
+After changing scripts or styles, run `node assets.mjs --write` and commit the updated import URLs together with the changes. This keeps browsers from using cached scripts with a newer page. Run `node --test` to check cache keys and MIDI behavior. No dependencies or build step are needed.
 
 GitHub Pages publishes the root of `main`. Keep the files together and use relative asset paths.

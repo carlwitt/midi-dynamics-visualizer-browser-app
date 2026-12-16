@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Keyweight · MIDI velocity</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--mint:#88efd0;--line:#30353e;--muted:#a3acbb}
+body{margin:0;background:#101217;color:#f6f6f3;font:15px system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header,.top,.controls,.stats,strong,button,#status{display:flex;align-items:center}
+header,.top{justify-content:space-between}
+header{padding:18px 5%;border-bottom:1px solid #252932;gap:12px;flex-wrap:wrap}
+strong{font-size:21px;letter-spacing:-.8px;gap:13px}
+i{width:5px;height:24px;background:var(--mint);border-radius:3px;margin:0 8px;box-shadow:-8px 6px 0 -0.5px var(--mint),8px 3px 0 -0.5px var(--mint);clip-path:inset(0 -10px 0)}
+.controls{gap:10px;flex-wrap:wrap}
+button,select{background:#282e37;color:inherit;font:600 14px system-ui;border:none;border-radius:10px;cursor:pointer;padding:10px 16px;gap:8px;max-width:85vw}
+button:hover{filter:brightness(1.13)}
+#connect{background:var(--mint);color:#11251f}
+main{width:min(92%,1060px);margin:clamp(18px,4vh,46px) auto}
+#status,footer,.stats{font-size:14px;color:var(--muted)}
+#status{gap:9px;margin:0 0 14px 4px;overflow-wrap:anywhere}
+#status:before{content:'';flex:none;width:8px;height:8px;border-radius:50%;background:currentColor}
+.live,#pedal.on{color:var(--mint)!important}
+section{background:#191d25;border:1px solid var(--line);border-radius:22px;padding:24px 32px 0}
+h1{font-size:clamp(21px,3vw,30px);letter-spacing:-1px;margin:0}
+.plot{position:relative;height:clamp(250px,43vh,520px);margin:50px 0 48px 40px}
+#grid,#bars,#empty,#scroll{position:absolute;inset:0}
+#grid div{position:absolute;width:100%;border-top:1px dashed #353b46}
+#grid div:first-child{border-top-style:solid}
+#grid span{position:absolute;right:calc(100% + 13px);transform:translateY(-55%);font-size:13px;color:var(--muted)}
+#scroll{inset:-40px 0 -45px;overflow:auto;scrollbar-width:thin}
+#bars{inset:40px 0 45px;display:flex;justify-content:center;align-items:end;gap:clamp(6px,2vw,24px)}
+.bar{position:relative;flex:1;max-width:110px;background:linear-gradient(#8cf1d2,#49bfa9);border-radius:8px 8px 0 0}
+.bar.held{background:linear-gradient(#c0b9fa,#8a82cc)}
+.bar b,.bar span{position:absolute;left:50%;transform:translateX(-50%)}
+.bar b{bottom:calc(100% + 6px);font-size:20px}
+.bar span{top:calc(100% + 9px);font-weight:600}
+#empty{text-align:center;align-content:center;pointer-events:none;background:radial-gradient(ellipse closest-side,#191d25 55%,transparent)}
+#empty b{font-size:22px}
+p{margin:6px;color:var(--muted)}
+.stats{border-top:1px solid var(--line);gap:24px;padding:14px 0;flex-wrap:wrap}
+.stats b{margin-left:4px;color:white}
+#pedal{margin-left:auto}
+#clear{background:transparent;color:var(--muted);padding:7px}
+#keyboard{position:relative;height:clamp(80px,13vh,150px);margin:24px 0 16px;touch-action:none;user-select:none}
+.key{position:absolute;height:100%;background:#e5e6e8;border:1px solid #101217;border-radius:0 0 5px 5px;color:#565c65;display:flex;align-items:end;justify-content:center;padding-bottom:7px;font-size:12px}
+.black{height:61%;background:#222630;z-index:1;box-shadow:0 3px #101217}
+.key.active{background:var(--mint);color:#13352a}
+.key.held{background:#b4acf6}
+footer{text-align:center}
+@media(max-width:640px){section{padding:16px 12px 0}.stats{gap:10px;font-size:12px}button{padding:9px;font-size:13px}.plot{margin-left:32px}#pedal{margin-left:0}#clear{margin-left:auto}strong{font-size:18px}}
+</style>
+<header>
+  <strong><i></i>Keyweight</strong>
+  <div class="controls">
+    <select id="devices" aria-label="MIDI input" hidden></select>
+    <button id="connect"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M10 22v-4h4v4M5 12h2m1-4h2m1-2h2m1 2h2m1 4h2"/></svg>Connect MIDI</button>
+  </div>
+</header>
+<main>
+  <div id="status" role="status">No device connected</div>
+  <section>
+    <div class="top">
+      <h1>Note velocity</h1>
+      <button id="demo">Try demo</button>
+    </div>
+    <div class="plot">
+      <div id="grid"></div>
+      <div id="scroll"><div id="bars"></div></div>
+      <div id="empty"><b>Ready to play?</b><p>Connect a MIDI keyboard or try the demo.</p></div>
+    </div>
+    <div class="stats">
+      <span>Notes <b id="count">0</b></span>
+      <span>Velocity spread <b id="spread">—</b></span>
+      <span id="pedal">Sustain off</span>
+      <button id="clear" title="Clear sounding notes">Reset</button>
+    </div>
+  </section>
+  <div id="keyboard" aria-label="Piano keyboard"></div>
+  <footer id="hint">Bars show how hard you struck each key, from 1 to 127.</footer>
+</main>
+<script type="module">
+class Notes {
+  notes = new Map()
+  sustain = new Set()
+
+  receive([status, pitch, value]) {
+    const channel = status & 15
+    const type = status >> 4
+    const id = channel * 128 + pitch
+    const release = note => {
+      if (this.sustain.has(channel)) note.held = true
+      else this.notes.delete(note.id)
+    }
+    if (type === 9 && value) {
+      this.notes.set(id, {id, channel, pitch, value, held:false})
+    } else if (type === 8 || type === 9) {
+      if (this.notes.has(id)) release(this.notes.get(id))
+    } else if (type === 11 && [64,120,121,123].includes(pitch)) {
+      if (pitch === 64 && value >= 64) this.sustain.add(channel)
+      else if (pitch === 64 || pitch === 121) this.sustain.delete(channel)
+      for (const note of this.notes.values()) {
+        if (note.channel !== channel) continue
+        if (pitch === 120) this.notes.delete(note.id)
+        else if (pitch === 123 || note.held) release(note)
+      }
+    } else return false
+    return true
+  }
+}
+
+const $ = id => document.getElementById(id)
+const name = pitch => 'C C♯ D D♯ E F F♯ G G♯ A A♯ B'.split(' ')[pitch%12] + (Math.floor(pitch/12)-1)
+let state = new Notes(), access, input, demo = false
+const pointers = new Map()
+for (const n of [0,32,64,96,127]) {
+  $('grid').insertAdjacentHTML('beforeend', '<div style="bottom:'+n/127*100+'%"><span>'+n+'</span></div>')
+}
+
+function render() {
+  const notes = [...state.notes.values()].sort((a,b)=>a.pitch-b.pitch || a.channel-b.channel)
+  const values = notes.map(n=>n.value)
+  $('bars').style.minWidth = notes.length*56+'px'
+  $('bars').innerHTML = notes.map(n=>
+    '<div class="bar '+(n.held?'held':'')+'" title="Channel '+(n.channel+1)+'" style="height:'+n.value/127*100+'%"><b>'+n.value+'</b><span>'+name(n.pitch)+'</span></div>'
+  ).join('')
+  $('count').textContent = notes.length
+  $('spread').textContent = notes.length>1 ? Math.max(...values)-Math.min(...values) : '—'
+  $('pedal').textContent = state.sustain.size?'Sustain on':'Sustain off'
+  $('pedal').classList.toggle('on',!!state.sustain.size)
+  $('empty').hidden = !!notes.length
+  $('empty').innerHTML = input || demo ? '<b>Play a chord</b><p>Hold the keys to compare velocities.</p>' : '<b>Ready to play?</b><p>Connect a MIDI keyboard or try the demo.</p>'
+  const keys = $('keyboard')
+  const low = demo ? 48 : Math.min(48,...notes.map(n=>12*Math.floor(n.pitch/12)))
+  const high = demo ? 84 : Math.min(127,Math.max(84,...notes.map(n=>12*Math.ceil(n.pitch/12))))
+  if (keys.dataset.range !== low+'-'+high) {
+    keys.dataset.range = low+'-'+high
+    const pitches = Array.from({length:high-low+1},(_,i)=>low+i)
+    const black = p=>name(p).includes('♯')
+    const width = 100/pitches.filter(p=>!black(p)).length
+    let x = 0
+    keys.innerHTML = pitches.map(p=>{
+      const dark = black(p)
+      const left = x-(dark?.31:0)
+      if (!dark) x++
+      return '<div class="key '+(dark?'black':'')+'" data-note="'+p+'" style="left:'+left*width+'%;width:'+width*(dark?.62:1)+'%">'+(p%12===0?name(p):'')+'</div>'
+    }).join('')
+  }
+  for (const key of keys.children) {
+    const matching = notes.filter(n=>n.pitch===Number(key.dataset.note))
+    key.classList.toggle('active',!!matching.length)
+    key.classList.toggle('held',!!matching.length && matching.every(n=>n.held))
+  }
+}
+function reset() {
+  pointers.clear()
+  state = new Notes()
+  render()
+}
+$('clear').onclick = reset
+function status(message, live=false) {
+  $('status').textContent = message
+  $('status').classList.toggle('live',live)
+}
+function selectInput(id) {
+  if (input) input.onmidimessage = null
+  input = access?.inputs.get(id)
+  reset()
+  if (!input) {
+    status(access?'No MIDI input found. Plug in your keyboard.':'No device connected')
+    return
+  }
+  $('devices').value = id
+  const port = input
+  port.onmidimessage = event => {
+    if (!demo && input === port && state.receive(event.data)) render()
+  }
+  status(port.name || 'MIDI connected',true)
+  port.open().catch(()=>{
+    if (input === port && !demo) status('Cannot open this input. Check your keyboard and reconnect.')
+  })
+}
+function refresh() {
+  const ports = [...access.inputs.values()].filter(p=>p.state==='connected')
+  $('devices').replaceChildren(...ports.map(p=>new Option(p.name || p.id,p.id)))
+  $('devices').hidden = demo || ports.length<2
+  if (demo) return
+  if (input && ports.includes(input)) $('devices').value = input.id
+  else selectInput(ports[0]?.id)
+}
+$('devices').onchange = e=>selectInput(e.target.value)
+$('connect').onclick = async () => {
+  if (!navigator.requestMIDIAccess) {
+    status('Web MIDI unavailable. Open this page in Chrome on localhost or HTTPS.')
+    return
+  }
+  if (demo) toggleDemo()
+  try {
+    access = await navigator.requestMIDIAccess()
+    access.onstatechange = refresh
+    refresh()
+  } catch {
+    status('MIDI access failed. Allow MIDI in site settings and try again.')
+  }
+}
+function toggleDemo() {
+  demo = !demo
+  $('demo').textContent = demo?'Exit demo':'Try demo'
+  $('hint').textContent = demo?'Tap the piano to try a new chord. Play lower on a key for higher velocity.':'Bars show how hard you struck each key, from 1 to 127. Purple bars show notes held by the pedal.'
+  reset()
+  if (demo) {
+    $('devices').hidden = true
+    status('Demo · Sample chord')
+    for (const [pitch,v] of [[60,52],[64,39],[67,65],[71,108]]) state.receive([144,pitch,v])
+    render()
+  } else if (access) {
+    selectInput(input?.id)
+    refresh()
+  } else status('No device connected')
+}
+$('demo').onclick = toggleDemo
+$('keyboard').onpointerdown = e=>{
+  if (!demo || !e.target.dataset.note) return
+  if (!pointers.size) reset()
+  status('Demo · On-screen keyboard')
+  const rect = e.target.getBoundingClientRect()
+  const pitch = Number(e.target.dataset.note)
+  e.target.setPointerCapture(e.pointerId)
+  pointers.set(e.pointerId,pitch)
+  state.receive([144,pitch,Math.max(1,Math.min(127,Math.round((e.clientY-rect.top)/rect.height*127)))])
+  render()
+}
+$('keyboard').onlostpointercapture = e=>{
+  const pitch = pointers.get(e.pointerId)
+  if (pitch === undefined) return
+  pointers.delete(e.pointerId)
+  if (![...pointers.values()].includes(pitch)) state.receive([128,pitch,0])
+  render()
+}
+render()
+</script>
+</html>

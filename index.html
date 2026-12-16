@@ -8,7 +8,22 @@
     <strong><i></i>Keyweight</strong>
     <div class="controls">
       <select id="devices" aria-label="MIDI input" hidden></select>
-      <button id="connect">
+      <button id="bluetooth">
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M5 6l13 11-6 5V2l6 5L5 18" />
+        </svg>
+        <span id="bluetoothLabel">Bluetooth MIDI</span>
+      </button>
+      <button id="connect" title="Use a USB or system MIDI input">
         <svg
           width="18"
           height="18"
@@ -29,6 +44,13 @@
       <summary>Check MIDI support</summary>
       <p id="environment"></p>
       <p id="advice"></p>
+      <p id="bluetoothAdvice"></p>
+      <p>
+        On Mac, if your keyboard is already paired or missing from the picker,
+        open Audio MIDI Setup → Window → Show MIDI Studio → Configure Bluetooth.
+        Connect your keyboard there, then choose <b>Connect MIDI</b> here and
+        select its input.
+      </p>
       <button id="copy">Copy app link</button>
     </details>
     <section>

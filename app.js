@@ -1,11 +1,13 @@
+import { MIDI_SERVICE, openBluetoothMidi } from './ble-midi.mjs'
 import { Notes } from './notes.mjs'
 import { $, renderNotes, status, checkSupport } from './view.js'
 function render() {
-  renderNotes(state, Boolean(input), demo)
+  renderNotes(state, Boolean(input || closeBluetooth), demo)
 }
 let state = new Notes(),
   access,
   input,
+  closeBluetooth,
   demo = false
 const pointers = new Map()
 function reset() {
@@ -14,14 +16,20 @@ function reset() {
   render()
 }
 $('clear').onclick = reset
+function releaseInput() {
+  if (!input) return
+  input.onmidimessage = null
+  input.close().catch(() => {})
+  input = undefined
+}
 function selectInput(id) {
-  if (input) input.onmidimessage = null
+  if (input?.id !== id || access.inputs.get(id) !== input) releaseInput()
   input = access?.inputs.get(id)
   reset()
   if (!input) {
     status(
       access
-        ? 'No MIDI input found. Plug in your keyboard.'
+        ? 'No system MIDI input found. For a wireless keyboard, try Bluetooth MIDI.'
         : 'No device connected'
     )
     return
@@ -69,12 +77,96 @@ $('copy').onclick = async () => {
     window.prompt('Copy the app link', url)
   }
 }
-if (checkSupport()) showIssue('MIDI unavailable in this window')
-$('connect').onclick = async () => {
-  if (demo) toggleDemo()
-  if (checkSupport()) return showIssue('MIDI unavailable in this window')
+function busy(pending) {
+  for (const id of ['connect', 'bluetooth', 'demo', 'devices']) {
+    $(id).disabled = pending
+  }
+}
+function stopBluetooth(message) {
+  closeBluetooth?.()
+  closeBluetooth = undefined
+  $('bluetoothLabel').textContent = 'Bluetooth MIDI'
+  if (!demo) {
+    reset()
+    status(message)
+  }
+}
+$('bluetooth').onclick = async () => {
+  if (closeBluetooth) return stopBluetooth('Bluetooth MIDI disconnected')
+  checkSupport()
+  if (!navigator.bluetooth?.requestDevice) {
+    return showIssue(
+      'Direct Bluetooth unavailable. Try Connect MIDI through your system.'
+    )
+  }
+  busy(true)
+  let device
   try {
-    access = await navigator.requestMIDIAccess()
+    device = await navigator.bluetooth.requestDevice({
+      filters: [{ services: [MIDI_SERVICE] }],
+    })
+    if (access) access.onstatechange = null
+    access = undefined
+    releaseInput()
+    $('devices').hidden = true
+    if (demo) toggleDemo()
+    reset()
+    const name = device.name || 'MIDI keyboard'
+    status('Connecting to ' + name + '…')
+    closeBluetooth = await openBluetoothMidi(
+      device,
+      (messages) => {
+        if (demo) return
+        let changed = false
+        for (const message of messages) {
+          if (state.receive(message)) changed = true
+        }
+        if (changed) render()
+      },
+      () =>
+        stopBluetooth(
+          'Keyboard disconnected. Choose Bluetooth MIDI to reconnect.'
+        )
+    )
+    $('bluetoothLabel').textContent = 'Disconnect Bluetooth'
+    $('diagnostics').open = false
+    status(name + ' · Bluetooth MIDI', true)
+    render()
+  } catch (error) {
+    if (device) reset()
+    const cancelled = !device && error.name === 'NotFoundError'
+    const denied = ['SecurityError', 'NotAllowedError'].includes(error.name)
+    $('bluetoothAdvice').textContent = cancelled
+      ? 'No keyboard selected. Enable Bluetooth MIDI on the instrument and disconnect it from other hosts before trying again.'
+      : denied
+      ? 'Allow Bluetooth access for your browser in system and site settings, then try again.'
+      : 'Check that your keyboard supports Bluetooth LE MIDI. ' + error.message
+    $('diagnostics').open = true
+    if (!input && !demo)
+      status(
+        cancelled
+          ? 'No Bluetooth MIDI device selected'
+          : 'Bluetooth MIDI connection failed'
+      )
+  } finally {
+    busy(false)
+  }
+}
+if (checkSupport() && !navigator.bluetooth?.requestDevice)
+  showIssue('MIDI unavailable in this window')
+$('connect').onclick = async () => {
+  if (checkSupport()) return showIssue('Web MIDI unavailable in this window')
+  busy(true)
+  try {
+    const next = await navigator.requestMIDIAccess()
+    if (closeBluetooth) stopBluetooth('Switching MIDI inputs…')
+    if (access) access.onstatechange = null
+    access = next
+    if (demo) {
+      // Restore the controls without reopening an old port.
+      demo = false
+      updateDemoControls()
+    }
     $('diagnostics').open = false
     access.onstatechange = () => refresh()
     refresh(true)
@@ -89,14 +181,19 @@ $('connect').onclick = async () => {
         error.name +
         ')'
     )
+  } finally {
+    busy(false)
   }
 }
-function toggleDemo() {
-  demo = !demo
+function updateDemoControls() {
   $('demo').textContent = demo ? 'Exit demo' : 'Try demo'
   $('hint').textContent = demo
     ? 'Tap the piano to try a new chord. Play lower on a key for higher velocity.'
     : 'Bars show how hard you struck each key, from 1 to 127. Purple bars show notes held by the pedal.'
+}
+function toggleDemo() {
+  demo = !demo
+  updateDemoControls()
   reset()
   if (demo) {
     $('devices').hidden = true
@@ -109,6 +206,8 @@ function toggleDemo() {
     ])
       state.receive([144, pitch, v])
     render()
+  } else if (closeBluetooth) {
+    status('Bluetooth MIDI connected', true)
   } else if (access) {
     refresh(true)
   } else status('No device connected')

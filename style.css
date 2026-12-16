@@ -64,6 +64,13 @@ select {
   gap: 8px;
   max-width: 85vw;
 }
+[hidden] {
+  display: none !important;
+}
+button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
 button:hover {
   filter: brightness(1.13);
 }

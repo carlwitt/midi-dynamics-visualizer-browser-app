@@ -99,12 +99,17 @@ export function checkSupport() {
       ? 'Safari ' + RegExp.$1
       : 'Browser')
   const api = typeof navigator.requestMIDIAccess === 'function'
+  const bluetooth = typeof navigator.bluetooth?.requestDevice === 'function'
+  $('bluetoothAdvice').textContent = bluetooth
+    ? 'For a direct wireless connection, enable Bluetooth MIDI on the keyboard and choose Bluetooth MIDI above. A Bluetooth audio connection alone cannot send notes.'
+    : 'Direct Bluetooth MIDI is unavailable here. Use desktop Chrome or connect the keyboard through the operating system.'
   const blocked = document.featurePolicy?.allowsFeature('midi') === false
   $('environment').textContent = [
     browser,
     isSecureContext ? 'Secure page' : 'Insecure page',
     self === top ? 'Direct page' : 'Embedded page',
     api ? 'Web MIDI available' : 'Web MIDI missing',
+    bluetooth ? 'Web Bluetooth available' : 'Web Bluetooth missing',
   ].join(' · ')
   let issue = ''
   if (!isSecureContext) issue = 'Open the HTTPS app link in a desktop browser.'
@@ -119,6 +124,6 @@ export function checkSupport() {
       'This browser does not expose Web MIDI. Try the app link in a Chrome Guest window to check whether your profile or extensions are interfering.'
   $('advice').textContent =
     issue ||
-    'Click Connect MIDI and allow access. If no input appears, check that your keyboard is powered on and connected with a USB data cable.'
+    'For USB or system MIDI, click Connect MIDI and allow access. Select your keyboard if multiple inputs appear.'
   return issue
 }

@@ -1,12 +1,12 @@
 import { MIDI_SERVICE, openBluetoothMidi } from './ble-midi.mjs?v=cf674228490a'
 import { Notes } from './notes.mjs?v=539c902f28db'
-import { $, renderNotes, status, checkSupport } from './view.js?v=e4f2f6e795e1'
+import { $, renderNotes, status, checkSupport } from './view.js?v=83016184d9c8'
 const hints = {
   velocity:
     'Bar height shows velocity from 1 to 127. Stripes mark notes held by the pedal.',
   timing:
     'Each dot shows when a note started. A vertical line of dots means the notes landed together.',
-  roll: 'Darker notes have higher velocity. Stripes show sustain after key release.',
+  roll: 'Taller peaks mean harder strikes. The line follows the held key, then turns dashed under sustain.',
 }
 let mode
 function setMode(selected) {

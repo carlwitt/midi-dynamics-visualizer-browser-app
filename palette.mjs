@@ -8,9 +8,6 @@ const stops = [
 ]
 
 const rgb = (channels) => 'rgb(' + channels.join(',') + ')'
-export const velocityGradient =
-  'linear-gradient(to right,' + stops.map(rgb).join(',') + ')'
-
 // Precompute the small MIDI palette once, including contrasting number labels.
 const ramp = Array.from({ length: LOUD - SOFT + 1 }, (_, index) => {
   const x = (index / (LOUD - SOFT)) * (stops.length - 1)

@@ -3,7 +3,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Keyweight · MIDI velocity, chord timing and piano roll</title>
-  <link rel="stylesheet" href="./style.css?v=980cfda225e2" />
+  <link rel="stylesheet" href="./style.css?v=8ed8a15ca6a1" />
   <header>
     <strong>
       <svg
@@ -100,19 +100,20 @@
       </div>
       <div id="rollPlot" hidden>
         <div class="rollTools">
-          <div class="legend">
-            Velocity <span id="soft"></span>
-            <div id="ramp"></div>
-            <span id="loud"></span>
-          </div>
+          <label class="showValues"
+            ><input type="checkbox" id="showValues" checked /> Show
+            velocities</label
+          >
           <button id="pauseRoll" aria-pressed="false">Pause roll</button>
         </div>
-        <div id="rollAxis"></div>
-        <div id="rollBody">
-          <div id="rollRows"></div>
-          <div id="rollTime"></div>
-          <div id="rollBars"></div>
-          <div id="rollEmpty">Play a few notes to see them here.</div>
+        <div class="record">
+          <div id="rollAxis"></div>
+          <div id="rollBody">
+            <div id="rollRows"></div>
+            <canvas id="ridges" aria-hidden="true"></canvas>
+            <div id="rollBars"></div>
+            <div id="rollEmpty">Play a few notes to see them here.</div>
+          </div>
         </div>
       </div>
       <div class="stats">
@@ -132,5 +133,5 @@
       Bars show how hard you struck each key, from 1 to 127.
     </footer>
   </main>
-  <script type="module" src="./app.js?v=b4a07ca129e1"></script>
+  <script type="module" src="./app.js?v=2af46a6fc1d3"></script>
 </html>

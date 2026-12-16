@@ -1,4 +1,4 @@
-import { velocityColor } from './palette.mjs?v=5129677d21eb'
+import { drawRidges } from './ridges.mjs?v=026dfffd086d'
 import { ROLL_MS } from './notes.mjs?v=539c902f28db'
 
 const $ = (id) => document.getElementById(id)
@@ -35,15 +35,28 @@ export class PianoRoll {
       label.style.right = percent(ms)
       label.textContent = ms ? '−' + ms / 1000 + 's' : 'Now'
       $('rollAxis').append(label)
-      const line = document.createElement('div')
-      line.style.right = percent(ms)
-      $('rollTime').append(line)
     }
+    const resize = new ResizeObserver(() => {
+      if (!this.state) return
+      if (this.paused && this.snapshot)
+        this.draw(this.snapshot.notes, this.snapshot.now)
+      else this.schedule()
+    })
+    resize.observe($('rollBars'))
     $('pauseRoll').onclick = () => this.setPaused(!this.paused)
   }
 
   setPaused(paused) {
     this.paused = paused
+    if (paused) {
+      this.snapshot = {
+        notes: this.state.history.map((n) => ({ ...n, original: n })),
+        now: performance.now(),
+      }
+      this.draw(this.snapshot.notes, this.snapshot.now)
+    } else {
+      this.snapshot = null
+    }
     $('pauseRoll').textContent = paused ? 'Resume live' : 'Pause roll'
     $('pauseRoll').setAttribute('aria-pressed', String(paused))
     $('rollAxis').firstChild.textContent = paused ? 'Paused' : 'Now'
@@ -104,9 +117,10 @@ export class PianoRoll {
       this.drawRows(range)
     }
     $('rollEmpty').hidden = !!notes.length
+    drawRidges($('ridges'), notes, now, range, width, height)
     const cutoff = now - ROLL_MS
     for (const [note, bar] of this.bars) {
-      if (note.end != null && note.end <= cutoff) {
+      if (!this.paused && note.end != null && note.end <= cutoff) {
         bar.remove()
         this.bars.delete(note)
       }
@@ -115,13 +129,11 @@ export class PianoRoll {
     const nextLabel = new Map()
     for (let index = notes.length - 1; index >= 0; index--) {
       const note = notes[index]
-      let bar = this.bars.get(note)
+      const key = note.original ?? note
+      let bar = this.bars.get(key)
       if (!bar) {
         bar = document.createElement('div')
         bar.className = 'rollNote'
-        const color = velocityColor(note.value)
-        bar.style.backgroundColor = color.fill
-        bar.style.color = color.ink
         bar.title =
           this.name(note.pitch) +
           ' · Velocity ' +
@@ -132,7 +144,7 @@ export class PianoRoll {
         label.textContent = note.value
         bar.append(label)
         area.prepend(bar)
-        this.bars.set(note, bar)
+        this.bars.set(key, bar)
       }
       const start = Math.max(note.start, cutoff)
       const end = note.end ?? now
@@ -141,12 +153,6 @@ export class PianoRoll {
       bar.style.height = 100 / range.rows + '%'
       bar.style.right = percent(now - end)
       bar.style.width = percent(duration)
-      bar.style.setProperty(
-        '--tail',
-        note.held && duration
-          ? 100 * Math.min(1, (end - note.released) / duration) + '%'
-          : '0%'
-      )
       const x = (width * (end - cutoff)) / ROLL_MS
       const label = bar.firstChild
       label.hidden =
@@ -154,7 +160,6 @@ export class PianoRoll {
         x < 26 ||
         x + 28 > (nextLabel.get(note.pitch) ?? Infinity)
       if (!label.hidden) nextLabel.set(note.pitch, x)
-      label.className = (width * duration) / ROLL_MS < 28 ? 'shortNote' : ''
     }
   }
 }

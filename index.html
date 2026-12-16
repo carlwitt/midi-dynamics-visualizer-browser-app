@@ -21,6 +21,9 @@ main{width:min(92%,1060px);margin:clamp(18px,4vh,46px) auto}
 #status{gap:9px;margin:0 0 14px 4px;overflow-wrap:anywhere}
 #status:before{content:'';flex:none;width:8px;height:8px;border-radius:50%;background:currentColor}
 .live,#pedal.on{color:var(--mint)!important}
+details{margin:0 4px 18px;font-size:14px;line-height:1.55}
+summary{cursor:pointer;color:var(--mint)}
+details p{margin:8px 0}
 section{background:#191d25;border:1px solid var(--line);border-radius:22px;padding:24px 32px 0}
 h1{font-size:clamp(21px,3vw,30px);letter-spacing:-1px;margin:0}
 .plot{position:relative;height:clamp(250px,43vh,520px);margin:50px 0 48px 40px}
@@ -59,6 +62,12 @@ footer{text-align:center}
 </header>
 <main>
   <div id="status" role="status">No device connected</div>
+  <details id="diagnostics">
+    <summary>Check MIDI support</summary>
+    <p id="environment"></p>
+    <p id="advice"></p>
+    <button id="copy">Copy app link</button>
+  </details>
   <section>
     <div class="top">
       <h1>Note velocity</h1>
@@ -189,18 +198,50 @@ function refresh() {
   else selectInput(ports[0]?.id)
 }
 $('devices').onchange = e=>selectInput(e.target.value)
-$('connect').onclick = async () => {
-  if (!navigator.requestMIDIAccess) {
-    status('Web MIDI unavailable. Open this page in Chrome on localhost or HTTPS.')
-    return
+function checkSupport() {
+  const agent = navigator.userAgent
+  const browser = agent.match(/(?:Edg|Firefox|Chrome|CriOS)\/\d+/)?.[0]
+    || (agent.includes('Safari') && agent.match(/Version\/(\d+)/) ? 'Safari ' + RegExp.$1 : 'Browser')
+  const api = typeof navigator.requestMIDIAccess === 'function'
+  const blocked = document.featurePolicy?.allowsFeature('midi') === false
+  $('environment').textContent = [browser, isSecureContext ? 'Secure page' : 'Insecure page',
+    self === top ? 'Direct page' : 'Embedded page', api ? 'Web MIDI available' : 'Web MIDI missing'].join(' · ')
+  let issue = ''
+  if (!isSecureContext) issue = 'Open the HTTPS app link in a desktop browser.'
+  else if (blocked || (!api && self !== top)) issue = 'This page restricts MIDI. Open the app link directly in a new Chrome window.'
+  else if (!api && browser.startsWith('Safari')) issue = 'Safari lacks built-in Web MIDI. Paste the app link into desktop Chrome or Firefox.'
+  else if (!api) issue = 'This browser does not expose Web MIDI. Try the app link in a Chrome Guest window to check whether your profile or extensions are interfering.'
+  $('advice').textContent = issue || 'Click Connect MIDI and allow access. If no input appears, check that your keyboard is powered on and connected with a USB data cable.'
+  return issue
+}
+function showIssue(message) {
+  status(message)
+  $('diagnostics').open = true
+}
+$('copy').onclick = async () => {
+  const url = 'https://carlwitt.github.io/midi-dynamics-visualizer-browser-app/'
+  try {
+    await navigator.clipboard.writeText(url)
+    $('copy').textContent = 'Link copied'
+  } catch {
+    window.prompt('Copy the app link',url)
   }
+}
+if (checkSupport()) showIssue('MIDI unavailable in this window')
+$('connect').onclick = async () => {
   if (demo) toggleDemo()
+  if (checkSupport()) return showIssue('MIDI unavailable in this window')
   try {
     access = await navigator.requestMIDIAccess()
+    $('diagnostics').open = false
     access.onstatechange = refresh
     refresh()
-  } catch {
-    status('MIDI access failed. Allow MIDI in site settings and try again.')
+  } catch (error) {
+    const denied = ['NotAllowedError','SecurityError'].includes(error.name)
+    $('advice').textContent = denied
+      ? 'Open the site controls beside the address bar, allow MIDI devices for this site, then reload.'
+      : 'Reconnect the keyboard and retry. Browser message: ' + error.message
+    showIssue((denied ? 'MIDI permission blocked' : 'MIDI connection failed') + ' (' + error.name + ')')
   }
 }
 function toggleDemo() {

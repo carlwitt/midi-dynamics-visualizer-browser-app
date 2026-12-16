@@ -1,8 +1,21 @@
 import { MIDI_SERVICE, openBluetoothMidi } from './ble-midi.mjs'
 import { Notes } from './notes.mjs'
 import { $, renderNotes, status, checkSupport } from './view.js'
+let timing = false
+function setMode(showTiming) {
+  timing = showTiming
+  $('velocityMode').setAttribute('aria-pressed', String(!timing))
+  $('timingMode').setAttribute('aria-pressed', String(timing))
+  $('velocityPlot').hidden = timing
+  $('timingPlot').hidden = !timing
+  $('spreadLabel').textContent = timing ? 'Chord window' : 'Velocity spread'
+  updateDemoControls()
+  render()
+}
+$('velocityMode').onclick = () => setMode(false)
+$('timingMode').onclick = () => setMode(true)
 function render() {
-  renderNotes(state, Boolean(input || closeBluetooth), demo)
+  renderNotes(state, Boolean(input || closeBluetooth), demo, timing)
 }
 let state = new Notes(),
   access,
@@ -37,7 +50,8 @@ function selectInput(id) {
   $('devices').value = id
   const port = input
   port.onmidimessage = (event) => {
-    if (!demo && input === port && state.receive(event.data)) render()
+    if (!demo && input === port && state.receive(event.data, event.timeStamp))
+      render()
   }
   status('Opening MIDI input…')
   port
@@ -118,8 +132,8 @@ $('bluetooth').onclick = async () => {
       (messages) => {
         if (demo) return
         let changed = false
-        for (const message of messages) {
-          if (state.receive(message)) changed = true
+        for (const { data, timeStamp } of messages) {
+          if (state.receive(data, timeStamp)) changed = true
         }
         if (changed) render()
       },
@@ -187,7 +201,9 @@ $('connect').onclick = async () => {
 }
 function updateDemoControls() {
   $('demo').textContent = demo ? 'Exit demo' : 'Try demo'
-  $('hint').textContent = demo
+  $('hint').textContent = timing
+    ? 'Each dot shows when a note started. A vertical line of dots means the notes landed together.'
+    : demo
     ? 'Tap the piano to try a new chord. Play lower on a key for higher velocity.'
     : 'Bars show how hard you struck each key, from 1 to 127. Purple bars show notes held by the pedal.'
 }
@@ -198,13 +214,13 @@ function toggleDemo() {
   if (demo) {
     $('devices').hidden = true
     status('Demo · Sample chord')
-    for (const [pitch, v] of [
-      [60, 52],
-      [64, 39],
-      [67, 65],
-      [71, 108],
+    for (const [pitch, v, offset] of [
+      [64, 39, 0],
+      [60, 52, 6],
+      [71, 108, 11],
+      [67, 65, 23],
     ])
-      state.receive([144, pitch, v])
+      state.receive([144, pitch, v], offset)
     render()
   } else if (closeBluetooth) {
     status('Bluetooth MIDI connected', true)
@@ -221,14 +237,17 @@ $('keyboard').onpointerdown = (e) => {
   const pitch = Number(e.target.dataset.note)
   e.target.setPointerCapture(e.pointerId)
   pointers.set(e.pointerId, pitch)
-  state.receive([
-    144,
-    pitch,
-    Math.max(
-      1,
-      Math.min(127, Math.round(((e.clientY - rect.top) / rect.height) * 127))
-    ),
-  ])
+  state.receive(
+    [
+      144,
+      pitch,
+      Math.max(
+        1,
+        Math.min(127, Math.round(((e.clientY - rect.top) / rect.height) * 127))
+      ),
+    ],
+    e.timeStamp
+  )
   render()
 }
 $('keyboard').onlostpointercapture = (e) => {

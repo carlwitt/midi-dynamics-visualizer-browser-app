@@ -2,7 +2,7 @@
 <html lang="en">
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Keyweight · MIDI velocity</title>
+  <title>Keyweight · MIDI velocity and chord timing</title>
   <link rel="stylesheet" href="./style.css" />
   <header>
     <strong><i></i>Keyweight</strong>
@@ -55,10 +55,13 @@
     </details>
     <section>
       <div class="top">
-        <h1>Note velocity</h1>
+        <div class="modes" role="group" aria-label="Practice mode">
+          <button id="velocityMode" aria-pressed="true">Note velocity</button>
+          <button id="timingMode" aria-pressed="false">Chord timing</button>
+        </div>
         <button id="demo">Try demo</button>
       </div>
-      <div class="plot">
+      <div class="plot" id="velocityPlot">
         <div id="grid"></div>
         <div id="scroll"><div id="bars"></div></div>
         <div id="empty">
@@ -66,11 +69,30 @@
           <p>Connect a MIDI keyboard or try the demo.</p>
         </div>
       </div>
+      <div id="timingPlot" hidden>
+        <div class="timingHeadline">
+          <b id="duration"></b>
+          <span id="order"></span>
+        </div>
+        <div id="timeline">
+          <div id="ticks"></div>
+          <div id="lanes"></div>
+          <div id="timingEmpty">
+            <b>Play a chord</b>
+            <p>
+              Compare the start of each note, even after you lift your fingers.
+            </p>
+          </div>
+        </div>
+      </div>
       <div class="stats">
         <span>Notes <b id="count">0</b></span>
-        <span>Velocity spread <b id="spread">—</b></span>
+        <span
+          ><span id="spreadLabel">Velocity spread</span>
+          <b id="spread">—</b></span
+        >
         <span id="pedal">Sustain off</span>
-        <button id="clear" title="Clear sounding notes">Reset</button>
+        <button id="clear" title="Clear notes and timing">Reset</button>
       </div>
     </section>
     <div id="keyboard" aria-label="Piano keyboard"></div>

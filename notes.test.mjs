@@ -53,3 +53,46 @@ test('all notes off respects sustain, all sound off clears immediately', () => {
   state.receive([176, 120, 0])
   assert.equal(state.notes.size, 0)
 })
+
+test('onsets are measured from the first note and survive release and pedal changes', () => {
+  const state = new Notes()
+  state.receive([144, 64, 80], 1000)
+  state.receive([144, 67, 75], 1000)
+  state.receive([144, 60, 30], 1014.5)
+  state.receive([176, 64, 127], 1020)
+  state.receive([128, 67, 0], 1030)
+  state.receive([144, 60, 0], 1040)
+  state.receive([128, 64, 0], 1050)
+  state.receive([176, 64, 0], 1100)
+  assert.equal(state.notes.size, 0)
+  assert.deepEqual(
+    [...state.chord.values()].map((n) => n.offset),
+    [0, 0, 14.5]
+  )
+})
+
+test('the chord window is anchored to the first note, even with pedal down', () => {
+  const state = new Notes()
+  state.receive([176, 64, 127], 0)
+  state.receive([144, 60, 80], 0)
+  state.receive([144, 64, 80], 160)
+  assert.equal(state.chord.size, 2)
+  state.receive([144, 67, 80], 161)
+  assert.deepEqual([...state.chord.keys()], [67])
+  assert.equal(state.notes.size, 3)
+})
+
+test('a repeated key starts another attempt within the window', () => {
+  const state = new Notes()
+  state.receive([144, 60, 80], 0)
+  state.receive([144, 64, 80], 20)
+  state.receive([144, 60, 80], 100)
+  state.receive([144, 67, 80], 104)
+  assert.deepEqual(
+    [...state.chord.values()].map((n) => [n.pitch, n.offset]),
+    [
+      [60, 0],
+      [67, 4],
+    ]
+  )
+})

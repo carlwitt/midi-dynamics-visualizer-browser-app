@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  BluetoothClock,
   decodeMidiPacket,
   MIDI_SERVICE,
   openBluetoothMidi,
@@ -11,7 +12,8 @@ function packet(...bytes) {
   // A notification can be a slice of a larger buffer.
   return new DataView(Uint8Array.of(0, ...bytes, 0).buffer, 1, bytes.length)
 }
-const decode = (...bytes) => [...decodeMidiPacket(packet(...bytes))]
+const decode = (...bytes) =>
+  [...decodeMidiPacket(packet(...bytes))].map((event) => event.data)
 
 test('a chord can share status and timestamp or include new timestamps', () => {
   assert.deepEqual(
@@ -142,7 +144,7 @@ test('reconnect after link loss installs a single listener and manual close remo
   const connect = () =>
     openBluetoothMidi(
       device,
-      (batch) => messages.push(...batch),
+      (batch) => messages.push(...batch.map((event) => event.data)),
       () => losses++
     )
   await connect()
@@ -179,4 +181,20 @@ test('failure to subscribe releases the device and event listener', async () => 
   play()
   assert.equal(device.gatt.connected, false)
   assert.equal(calls, 0)
+})
+
+test('Bluetooth timing survives shared timestamps, low-byte rollover, and clock wrap', () => {
+  const clock = new BluetoothClock()
+  const ticks = [
+    ...decodeMidiPacket(
+      packet(0xbf, 0xfe, 0x90, 60, 1, 64, 100, 0x83, 67, 127)
+    ),
+  ].map((e) => e.tick)
+  assert.deepEqual(ticks, [8190, 8190, 3])
+  assert.deepEqual(
+    ticks.map((tick) => clock.unwrap(tick, 100)),
+    [8190, 8190, 8195]
+  )
+  assert.equal(clock.unwrap(10, 125), 8202)
+  assert.equal(clock.unwrap(10, 125 + 8192 * 2), 8202 + 8192 * 2)
 })

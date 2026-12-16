@@ -1,3 +1,4 @@
+import { CHORD_WINDOW_MS } from './notes.mjs'
 export const $ = (id) => document.getElementById(id)
 const name = (pitch) =>
   'C C♯ D D♯ E F F♯ G G♯ A A♯ B'.split(' ')[pitch % 12] +
@@ -9,10 +10,63 @@ for (const n of [0, 32, 64, 96, 127]) {
   )
 }
 
-export function renderNotes(state, connected, demo) {
+function renderTiming(chord) {
+  const notes = [...chord.values()].sort(
+    (a, b) => a.pitch - b.pitch || a.channel - b.channel
+  )
+  const spread = Math.max(0, ...notes.map((n) => n.offset))
+  const scale = spread <= 40 ? 40 : spread <= 80 ? 80 : CHORD_WINDOW_MS
+  const at = (offset) =>
+    notes
+      .filter((n) => n.offset === offset)
+      .map((n) => name(n.pitch))
+      .join(', ')
+  const ms = (value) => Number(value.toFixed(1)) + ' ms'
+  $('count').textContent = notes.length
+  $('spread').textContent = ms(CHORD_WINDOW_MS)
+  $('timingEmpty').hidden = !!notes.length
+  $('duration').textContent = notes.length > 1 ? ms(spread) : '— ms'
+  $('order').textContent = !notes.length
+    ? 'First to last note'
+    : notes.length === 1
+    ? at(0) + ' only · Play two or more keys'
+    : !spread
+    ? 'All notes together'
+    : at(0) + ' first · ' + at(spread) + ' last'
+  $('ticks').innerHTML = [0, 1, 2, 3, 4]
+    .map(
+      (tick) =>
+        `<span style="left:${tick * 25}%"><small>${(tick * scale) / 4}${
+          tick === 4 ? ' ms' : ''
+        }</small></span>`
+    )
+    .join('')
+  $('lanes').innerHTML = notes
+    .map(
+      ({ pitch, offset, channel }) =>
+        `<div class="lane" title="Channel ${channel + 1}">
+      <b>${name(pitch)}</b>
+      <div class="track"><div class="delay" style="width:${
+        (100 * offset) / scale
+      }%"></div></div>
+      <span>${offset ? '+' : ''}${ms(offset)}</span>
+    </div>`
+    )
+    .join('')
+}
+
+export function renderNotes(state, connected, demo, timing) {
   const notes = [...state.notes.values()].sort(
     (a, b) => a.pitch - b.pitch || a.channel - b.channel
   )
+  $('pedal').textContent = state.sustain.size ? 'Sustain on' : 'Sustain off'
+  $('pedal').classList.toggle('on', !!state.sustain.size)
+  if (timing) renderTiming(state.chord)
+  else renderVelocity(notes, connected, demo)
+  renderKeyboard(notes, demo)
+}
+
+function renderVelocity(notes, connected, demo) {
   const values = notes.map((n) => n.value)
   $('bars').style.minWidth = notes.length * 56 + 'px'
   $('bars').innerHTML = notes
@@ -34,13 +88,14 @@ export function renderNotes(state, connected, demo) {
   $('count').textContent = notes.length
   $('spread').textContent =
     notes.length > 1 ? Math.max(...values) - Math.min(...values) : '—'
-  $('pedal').textContent = state.sustain.size ? 'Sustain on' : 'Sustain off'
-  $('pedal').classList.toggle('on', !!state.sustain.size)
   $('empty').hidden = !!notes.length
   $('empty').innerHTML =
     connected || demo
       ? '<b>Play a chord</b><p>Hold the keys to compare velocities.</p>'
       : '<b>Ready to play?</b><p>Connect a MIDI keyboard or try the demo.</p>'
+}
+
+function renderKeyboard(notes, demo) {
   const keys = $('keyboard')
   const low = demo
     ? 48

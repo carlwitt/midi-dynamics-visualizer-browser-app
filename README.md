@@ -7,7 +7,15 @@
 
 On a Mac, you can also [connect via Audio MIDI Setup](https://support.apple.com/guide/audio-midi-setup/ams33f013765/mac). Choose Window → Show MIDI Studio → Configure Bluetooth, connect the keyboard, then use **Connect MIDI** in the app. This also works for keyboards missing from the direct picker.
 
-Bars show note-on velocity. Spread is the difference between the strongest and weakest sounding notes. Purple marks released keys still sounding under sustain. MIDI data stays in the browser.
+## Practice modes
+
+**Note velocity** shows how hard you struck each sounding key. Spread is the difference between the strongest and weakest sounding notes. Purple marks released keys still sounding under sustain. MIDI data stays in the browser.
+
+**Chord timing** plots one dot per note. The first strike is at 0 ms. The large number measures the gap between the first and last note. Dots line up vertically for simultaneous MIDI events. The scale expands from 40 to 80 or 160 ms for wider chords.
+
+Notes within 160 ms of the first strike form a chord. Repeating a key on the same channel or playing after this window starts a new attempt. The result stays visible through note releases and pedal changes. Switch modes without losing the last timing result. Reset clears both views.
+
+Timing uses Web MIDI event timestamps or the keyboard’s embedded Bluetooth LE MIDI timestamps. Keyboard scanning, transport and timestamp resolution can affect the measurements.
 
 ## Development
 

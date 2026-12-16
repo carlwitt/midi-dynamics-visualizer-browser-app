@@ -3,10 +3,12 @@ export const MIDI_SERVICE = '03b80e5a-ede8-4b33-a751-6ce34ec4c700'
 const MIDI_IO = '7772e5db-3868-4112-a1a9-f2669d106bf3'
 
 // Decode one notification. Running status never carries into the next packet.
-// Timestamps are framing bytes only here, since the chart shows live state.
+// Preserve the keyboard's millisecond offsets even when several notes arrive together.
 export function* decodeMidiPacket(value) {
   const bytes = new Uint8Array(value.buffer, value.byteOffset, value.byteLength)
   if (bytes.length < 3 || !(bytes[0] & 0x80)) return
+  let high = (bytes[0] & 63) << 7
+  let low = 0
   let running = 0
   let sysex = bytes[1] < 0x80 // continuation of a previous SysEx packet
   let i = 1
@@ -16,7 +18,11 @@ export function* decodeMidiPacket(value) {
       continue
     }
     // A repeated channel message may omit both timestamp and status.
-    if (bytes[i] & 0x80) i++
+    if (bytes[i] & 0x80) {
+      const next = bytes[i++] & 127
+      if (next < low) high += 128
+      low = next
+    }
     if (i >= bytes.length) return
     if (bytes[i] & 0x80) {
       const status = bytes[i++]
@@ -39,16 +45,38 @@ export function* decodeMidiPacket(value) {
     )
       return
     if (type === 8 || type === 9 || type === 11) {
-      yield [running, bytes[i], bytes[i + 1]]
+      yield {
+        data: [running, bytes[i], bytes[i + 1]],
+        tick: (high + low) % 8192,
+      }
     }
     i += size
   }
 }
 
+// The device clock wraps every 8192 ms. Use the arrival gap to count
+// whole wraps during pauses, without introducing packet jitter into a chord.
+export class BluetoothClock {
+  time
+  arrival
+  unwrap(tick, arrival) {
+    if (this.time === undefined) this.time = tick
+    const expected = this.time + (arrival - (this.arrival ?? arrival))
+    this.time = tick + 8192 * Math.round((expected - tick) / 8192)
+    this.arrival = arrival
+    return this.time
+  }
+}
+
 export async function openBluetoothMidi(device, receive, onDisconnect) {
   let characteristic
+  const clock = new BluetoothClock()
   function notify(event) {
-    receive(decodeMidiPacket(event.target.value))
+    const messages = []
+    for (const { data, tick } of decodeMidiPacket(event.target.value)) {
+      messages.push({ data, timeStamp: clock.unwrap(tick, event.timeStamp) })
+    }
+    receive(messages)
   }
   function detach() {
     characteristic?.removeEventListener('characteristicvaluechanged', notify)

@@ -1,11 +1,18 @@
 # Keyweight
 
-Open the site in Chrome, connect a USB MIDI keyboard, then choose **Connect MIDI** and allow access. **Try demo** works without a device.
+[Open Keyweight](https://carlwitt.github.io/midi-dynamics-visualizer-browser-app/) in desktop Chrome, connect a USB MIDI keyboard, then choose **Connect MIDI**. **Try demo** works without a device.
 
-## GitHub Pages
+Bars show note-on velocity. Spread is the difference between the strongest and weakest sounding notes. Purple marks released keys still sounding under sustain. MIDI data stays in the browser.
 
-1. Upload `index.html` to the root of your GitHub repository on the `main` branch.
-2. In **Settings → Pages**, choose **Deploy from a branch**, select **main** and **/ (root)**, then save.
-3. Open the HTTPS address shown in Pages after deployment.
+## Development
 
-All styles and scripts are inline. No build, server code, or dependencies are required. MIDI data stays in your browser.
+Run `python3 -m http.server 8765 --bind 127.0.0.1` from the repository root and visit http://127.0.0.1:8765/. Use HTTP locally so the browser can load JavaScript modules.
+
+- `index.html` and `style.css` define the interface and layout.
+- `app.js` manages MIDI ports, connection events, and demo input.
+- `notes.mjs` tracks notes and pedal state per channel.
+- `view.js` renders the chart, keyboard, and browser diagnostics.
+
+Run `node --test` to test MIDI behavior. No dependencies or build step are needed.
+
+GitHub Pages publishes the root of `main`. Keep the files together and use relative asset paths.

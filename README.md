@@ -19,7 +19,7 @@ Notes within 160 ms of the first strike form a chord. Repeating a key on the sam
 
 Timing uses Web MIDI event timestamps or the keyboard’s embedded Bluetooth LE MIDI timestamps. Keyboard scanning, transport and timestamp resolution can affect the measurements.
 
-**Piano roll** shows the last six seconds of playing. Every dot marks a key press. Higher pitches appear higher up. A trill draws a zigzag. A heavier orange segment joins consecutive strikes of the same pitch. The line breaks at simultaneous chords, channel changes and gaps over half a second. Turn off **Show holds** to hide key durations and dashed pedal extensions.
+**Piano roll** shows the last six seconds of playing. Every dot marks a key press. Higher pitches appear higher up. A trill draws a zigzag. A heavier orange segment joins consecutive strikes of the same pitch. When pitches split into two registers, each gets its own line. Within each register the line breaks at simultaneous chords, channel changes and gaps over half a second. Turn off **Show holds** to hide key durations and dashed pedal extensions.
 
 **Pause roll** freezes the displayed passage while MIDI input continues. On narrow screens, scroll horizontally while paused to review the full six seconds. **Resume live** returns to the latest notes. Switching modes retains recent notes. Reset clears the three live views.
 
@@ -42,7 +42,7 @@ Play the passage with one or both hands. Every MIDI note-on with positive veloci
 - Each dot marks the start of a note. Pitches have their own labeled rows, highest first. Time in milliseconds runs left to right. Narrower spacing shows acceleration.
 - A clean two-note trill zigzags between rows. A flat, heavier line connects consecutive strikes of the same pitch. A ring marks a repeat that could indicate a missed note in an alternating pattern. Hover over the ring for the possible missing pitch.
 - Use the left and right arrows to browse older and newer takes after capture. The keyboard’s left and right arrows do the same.
-- **Pin take** overlays a dashed reference with hollow markers. Both takes begin at 0 ms and share the same pitch rows and time scale.
+- **Pin take** overlays a dashed reference with hollow markers. Both takes begin at 0 ms and share the same pitch rows and time scale. The pinned lines keep their register separation even when the new take contains only one part.
 - The latest take, ten previous takes and any older pin stay in memory until you clear them or reload the page. Other practice modes do not add takes.
 
 ## Development
@@ -54,6 +54,7 @@ Run `python3 -m http.server 8765 --bind 127.0.0.1` from the repository root and 
 - `ble-midi.mjs` connects to the Bluetooth LE MIDI service and decodes MIDI notifications.
 - `notes.mjs` tracks notes and pedal state per channel.
 - `palette.mjs` defines the shared velocity colors.
+- `registers.mjs` groups note starts by register for the microscope and piano roll.
 - `roll.js` handles scrolling, labels and pause. `roll-mark.mjs` calculates visible starts, durations, sustain and connections.
 - `ornament.mjs` groups and analyzes attacks. `microscope.js` handles recording, take selection and chart interaction.
 - `selection.mjs` selects note starts. `midi-playback.mjs` sends timed note messages to Web MIDI and Bluetooth outputs.

@@ -1,3 +1,6 @@
+import { registerSplit, pitchTraces } from './registers.mjs?v=209e9c3e00f2'
+export { pitchTraces }
+
 export const SILENCE_MS = 1500
 const HISTORY = 10
 const MAX_ATTACKS = 256
@@ -48,15 +51,8 @@ export function pitchWindow(
   ].sort((a, b) => a - b)
   let low = pitches[0],
     high = pitches.at(-1)
-  let split = null
-  let widest = 4
-  for (let i = 1; i < played.length; i++) {
-    const gap = played[i] - played[i - 1]
-    if (gap > widest) {
-      widest = gap
-      split = (played[i] + played[i - 1]) / 2
-    }
-  }
+  const split = registerSplit(notes)
+  const pinSplit = registerSplit(reference)
   let mode = focus.mode
   if (mode === 'custom') {
     const available = pitches.filter((p) => p >= focus.low && p <= focus.high)
@@ -81,20 +77,10 @@ export function pitchWindow(
     high,
     pitches,
     split,
+    pinSplit,
     notes: notes.filter(visible),
     reference: reference.filter(visible),
   }
-}
-
-// Link consecutive starts within each register, even if the other hand
-// played in between. Keep indices into the plotted points for hint rings.
-export function pitchTraces(notes, split) {
-  const groups = [[], []]
-  notes.forEach((note, i) => {
-    const group = split !== null && note.pitch > split ? 1 : 0
-    groups[group].push(i)
-  })
-  return groups.filter((group) => group.length)
 }
 
 export function traceHints(notes, indices) {
@@ -207,12 +193,17 @@ export function timeline(
     ...new Set([...notes, ...reference].map((n) => n.pitch)),
   ].sort((a, b) => b - a)
   const rows = Math.max(1, pitches.length)
-  const height = Math.max(190, Math.min(280, rows * 76), rows * 20)
-  const spacing = Math.min(96, height / rows)
+  // Keep the traces on one clock, with a little extra space between parts.
+  const gap =
+    split !== null && pitches[0] > split && pitches.at(-1) <= split ? 22 : 0
+  const height = Math.max(190, Math.min(280, rows * 76), rows * 20) + gap
+  const spacing = Math.min(96, (height - gap) / rows)
   const lanes = new Map(
     pitches.map((pitch, i) => [
       pitch,
-      height / 2 + (i - (rows - 1) / 2) * spacing,
+      height / 2 +
+        (i - (rows - 1) / 2) * spacing +
+        (pitch > split ? -gap / 2 : gap / 2),
     ])
   )
   const scale = timingScale(notes, split, gain)

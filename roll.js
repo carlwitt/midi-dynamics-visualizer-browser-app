@@ -1,4 +1,4 @@
-import { rollMark, connects } from './roll-mark.mjs?v=7c5519eb21c9'
+import { rollMark, rollConnections } from './roll-mark.mjs?v=53dfa973d4e8'
 import { ROLL_MS } from './notes.mjs?v=539c902f28db'
 
 const $ = (id) => document.getElementById(id)
@@ -151,8 +151,10 @@ export class PianoRoll {
     }
     let links = ''
     let repeats = ''
-    let previous
-    notes.forEach((note, i) => {
+    const previous = rollConnections(notes, now)
+    const timeX = (start) => (width * (start - cutoff)) / ROLL_MS
+    const pitchY = (pitch) => (height * (range.high - pitch + 0.5)) / range.rows
+    notes.forEach((note) => {
       const key = note.original ?? note
       let bar = this.bars.get(key)
       if (!bar) {
@@ -164,22 +166,23 @@ export class PianoRoll {
         this.bars.set(key, bar)
       }
       const { start, duration, keyFraction, onset } = rollMark(note, now)
-      const x = (width * (start - cutoff)) / ROLL_MS
-      const y = (height * (range.high - note.pitch + 0.5)) / range.rows
+      const x = timeX(start)
+      const y = pitchY(note.pitch)
       bar.style.setProperty('--key-end', keyFraction * 100 + '%')
       bar.style.top = y + 'px'
       bar.style.left = x + 'px'
       bar.style.width = percent(duration)
       bar.firstChild.hidden = !onset
-      const connected = onset && previous && connects(notes, i)
-      const repeat = connected && previous.y === y
-      bar.classList.toggle('repeat', !!repeat)
-      if (connected) {
-        const segment = `M${previous.x} ${previous.y}L${x} ${y}`
+      const prior = previous.get(note)
+      const repeat = prior?.pitch === note.pitch
+      bar.classList.toggle('repeat', repeat)
+      if (prior) {
+        const segment = `M${timeX(prior.start)} ${pitchY(
+          prior.pitch
+        )}L${x} ${y}`
         if (repeat) repeats += segment
         else links += segment
       }
-      previous = onset ? { x, y } : null
     })
     $('rollLinks').setAttribute('d', links)
     $('rollRepeats').setAttribute('d', repeats)

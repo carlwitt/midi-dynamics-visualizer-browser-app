@@ -1,3 +1,4 @@
+import { registerSplit, pitchTraces } from './registers.mjs?v=209e9c3e00f2'
 import { ROLL_MS } from './notes.mjs?v=539c902f28db'
 
 // A mark has two measured portions: key down and pedal-only sustain.
@@ -25,4 +26,20 @@ export function connects(notes, i) {
     notes[i - 2]?.start !== a.start &&
     notes[i + 1]?.start !== b.start
   )
+}
+
+// Only visible attacks participate. A sustained note starting off screen
+// cannot change the split or add a spurious link from the left edge.
+export function rollConnections(notes, now) {
+  const visible = notes.filter(
+    (n) => n.start >= now - ROLL_MS && n.start <= now
+  )
+  const previous = new Map()
+  for (const indices of pitchTraces(visible, registerSplit(visible))) {
+    const series = indices.map((i) => visible[i])
+    for (let i = 1; i < series.length; i++) {
+      if (connects(series, i)) previous.set(series[i], series[i - 1])
+    }
+  }
+  return previous
 }

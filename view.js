@@ -1,5 +1,5 @@
 import { velocityColor } from './palette.mjs?v=6f50af3a002b'
-import { PianoRoll } from './roll.js?v=5392e370571d'
+import { PianoRoll } from './roll.js?v=5c53a67be8c5'
 import { CHORD_WINDOW_MS } from './notes.mjs?v=539c902f28db'
 export const $ = (id) => document.getElementById(id)
 export const name = (pitch) =>

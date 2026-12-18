@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { rollMark, connects } from './roll-mark.mjs'
+import { rollMark, connects, rollConnections } from './roll-mark.mjs'
 
 test('velocity does not affect the roll or create a false onset at the left edge', () => {
   assert.deepEqual(
@@ -29,4 +29,43 @@ test('only the measured key and pedal durations appear in the visible window', (
   assert.equal(rollMark(note, 7300).keyFraction, 0)
   assert.equal(rollMark(note, 7300).duration, 300)
   assert.equal(rollMark(note, 8000).duration, 0)
+})
+
+test('each register follows its own previous attack across interleaved or simultaneous notes', () => {
+  const notes = [
+    [72, 0],
+    [44, 0],
+    [74, 80],
+    [45, 130],
+    [72, 160],
+    [46, 240],
+    [72, 240],
+  ].map(([pitch, start]) => ({ pitch, start, channel: 0 }))
+  const links = rollConnections(notes, 300)
+  assert.equal(links.size, 5)
+  for (const [to, from] of [
+    [2, 0],
+    [3, 1],
+    [4, 2],
+    [5, 3],
+    [6, 4],
+  ])
+    assert.equal(links.get(notes[to]), notes[from])
+})
+test('a lone bass note stays unconnected and an upper chord breaks only the upper trace', () => {
+  const notes = [
+    [40, 0],
+    [72, 10],
+    [74, 100],
+    [76, 100],
+    [43, 120],
+    [74, 190],
+    [72, 260],
+  ].map(([pitch, start]) => ({ pitch, start, channel: 0 }))
+  const links = rollConnections(notes, 300)
+  assert.equal(links.size, 2)
+  assert.equal(links.get(notes[4]), notes[0])
+  assert.equal(links.get(notes[6]), notes[5])
+  const clipped = rollConnections(notes, 6050)
+  assert.ok(!clipped.has(notes[4]))
 })

@@ -5,7 +5,7 @@ import {
   pitchWindow,
   pitchTraces,
   traceHints,
-} from './ornament.mjs?v=5cb389c17173'
+} from './ornament.mjs?v=644237e88fb9'
 import { MidiPlayer } from './midi-playback.mjs?v=d8f3955cd0f2'
 import { playbackNotes, nearestOnset } from './selection.mjs?v=b49bc05461bf'
 import { TakePlayer } from './playback.mjs?v=f36d48a08132'
@@ -415,7 +415,7 @@ export class Microscope {
     $('hiddenNotes').textContent = hidden ? hidden + ' hidden' : ''
   }
 
-  chart({ notes, reference, split }, allNotes, allReference) {
+  chart({ notes, reference, split, pinSplit }, allNotes, allReference) {
     const scroll = $('attackScroll')
     const svg = $('attackGraph')
     // Keep the full take in view when changing pitch or timing focus.
@@ -468,7 +468,7 @@ export class Microscope {
             .join(' ')}"/>`
         : ''
     const radius = Math.min(markerRadius(points), markerRadius(pinned))
-    for (const group of pitchTraces(reference, split))
+    for (const group of pitchTraces(reference, split, pinSplit))
       html += trace(
         group.map((i) => pinned[i]),
         'pinnedLine'

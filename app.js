@@ -1,4 +1,4 @@
-import { Microscope } from './microscope.js?v=f5747110cea0'
+import { Microscope } from './microscope.js?v=cc4048b062c8'
 import { MIDI_SERVICE, openBluetoothMidi } from './ble-midi.mjs?v=93354c56c545'
 import { Notes } from './notes.mjs?v=539c902f28db'
 import {
@@ -7,7 +7,7 @@ import {
   renderNotes,
   status,
   checkSupport,
-} from './view.js?v=b4f36214a66f'
+} from './view.js?v=c07541df4383'
 const microscope = new Microscope(name)
 const hints = {
   ornament:

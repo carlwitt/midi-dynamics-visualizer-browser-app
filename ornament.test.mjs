@@ -353,3 +353,26 @@ test('an unfinished key hold never leaks into the next take', () => {
   assert.equal(s.takes[1].notes[0].duration, undefined)
   assert.equal(s.selected.notes[0].duration, 60)
 })
+
+test('a two-register pin stays separated when the current take is just the trill', () => {
+  const pin = phrase([72, 44, 74, 45, 72, 46, 74])
+  const view = pitchWindow(phrase([72, 74, 72, 74]), pin)
+  assert.equal(view.split, null)
+  assert.deepEqual(pitchTraces(view.reference, view.split, view.pinSplit), [
+    [1, 3, 5],
+    [0, 2, 4, 6],
+  ])
+})
+test('no link spans either register boundary when the pin and current take differ', () => {
+  const view = pitchWindow(
+    phrase([60, 72, 62, 74]),
+    phrase([43, 60, 62, 66, 69, 71]),
+    { mode: 'all' }
+  )
+  const lines = pitchTraces(view.reference, view.split, view.pinSplit)
+  assert.deepEqual(lines, [[0], [1, 2, 3], [4, 5]])
+  const { lanes } = timeline(view.notes, view.reference, 700, 0, {
+    split: view.split,
+  })
+  assert.ok(lanes.get(66) - lanes.get(69) > lanes.get(72) - lanes.get(74))
+})

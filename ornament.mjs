@@ -255,6 +255,7 @@ export class OrnamentSession {
     const notes = this.selected.notes
     notes.push({
       pitch,
+      velocity,
       channel: status & 15,
       time,
       onset: notes.length ? time - notes[0].time : 0,

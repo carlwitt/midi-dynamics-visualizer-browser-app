@@ -5,7 +5,8 @@ import {
   pitchWindow,
   pitchTraces,
   traceHints,
-} from './ornament.mjs?v=fe9084badc1c'
+} from './ornament.mjs?v=b8f8856f241d'
+import { dotColor } from './palette.mjs?v=6f50af3a002b'
 const $ = (id) => document.getElementById(id)
 
 // Use one dot size across the chart so it never implies velocity.
@@ -27,6 +28,11 @@ export class Microscope {
   gain = 6
   constructor(name) {
     this.name = name
+    for (const velocity of [10, 18, 32, 56, 100]) {
+      const sample = document.createElement('span')
+      sample.style.backgroundColor = dotColor(velocity)
+      $('dotSamples').append(sample)
+    }
     $('takes').onchange = () => {
       this.session.select(Number($('takes').value))
       this.draw()
@@ -124,6 +130,7 @@ export class Microscope {
     $('takeReview').hidden = !take
     $('clearTakes').disabled = !take
     $('takeActions').hidden = !take
+    $('dotLegend').hidden = !take
     if (!take) {
       $('reference').hidden = true
       $('takeHelp').textContent = 'Auto focuses on the busiest pitch range.'
@@ -245,11 +252,12 @@ export class Microscope {
         group.map((i) => pinned[i]),
         'pinnedLine'
       )
-    for (const p of pinned) {
-      html += `<circle cx="${p.x}" cy="${p.y}" r="${
+    pinned.forEach((p, i) => {
+      const color = dotColor(reference[i].velocity)
+      html += `<circle class="pinDot" cx="${p.x}" cy="${p.y}" r="${
         radius + 2
-      }" stroke="var(--sage)" fill="var(--surface)"/>`
-    }
+      }" stroke="${color}" fill="var(--surface)"/>`
+    })
     const hints = []
     for (const group of pitchTraces(notes, split)) {
       const series = group.map((i) => points[i])
@@ -262,8 +270,10 @@ export class Microscope {
       }
       if (!this.session.recording) hints.push(...traceHints(notes, group))
     }
-    for (const p of points)
-      html += `<circle class="attack" cx="${p.x}" cy="${p.y}" r="${radius}"/>`
+    points.forEach((p, i) => {
+      const color = dotColor(notes[i].velocity)
+      html += `<circle class="attack" cx="${p.x}" cy="${p.y}" r="${radius}" fill="${color}"/>`
+    })
     for (const hint of hints) {
       const p = points[hint.index]
       html += `<circle cx="${p.x}" cy="${p.y}" r="${
@@ -276,7 +286,14 @@ export class Microscope {
     svg.setAttribute(
       'aria-label',
       notes
-        .map((n) => this.name(n.pitch) + ' at ' + Math.round(n.onset) + ' ms')
+        .map(
+          (n) =>
+            this.name(n.pitch) +
+            ' at ' +
+            Math.round(n.onset) +
+            ' ms, velocity ' +
+            n.velocity
+        )
         .join(', ')
     )
     if (this.session.recording) {

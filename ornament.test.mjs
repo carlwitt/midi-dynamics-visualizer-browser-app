@@ -26,11 +26,11 @@ test('only attacks affect timing, including simultaneous and fractional timestam
   s.receive([144, 60, 55], 575.5)
   s.receive([144, 62, 60], 575.5)
   assert.deepEqual(
-    s.selected.notes.map((n) => [n.gap, n.onset]),
+    s.selected.notes.map((n) => [n.gap, n.onset, n.velocity]),
     [
-      [null, 0],
-      [75.5, 75.5],
-      [0, 75.5],
+      [null, 0, 81],
+      [75.5, 75.5, 55],
+      [0, 75.5, 60],
     ]
   )
 })
@@ -292,4 +292,37 @@ test('both hands, pinned notes and intermediate ticks share the trill timing sca
     upper.map((n) => n.onset),
     [0, 80, 164, 244, 324]
   )
+})
+
+test('pitch focus keeps the correct strike velocities for the current take and its pin', () => {
+  const s = new OrnamentSession()
+  for (const [pitch, v, t] of [
+    [43, 90, 0],
+    [72, 21, 0],
+    [74, 87, 80],
+  ])
+    s.receive([144, pitch, v], t)
+  s.finish()
+  s.togglePin()
+  for (const [pitch, v, t] of [
+    [72, 100, 2000],
+    [46, 81, 2010],
+    [74, 38, 2080],
+  ])
+    s.receive([144, pitch, v], t)
+  s.finish()
+  const view = pitchWindow(s.selected.notes, s.pinned.notes, { mode: 'upper' })
+  assert.deepEqual(
+    view.notes.map((n) => n.velocity),
+    [100, 38]
+  )
+  assert.deepEqual(
+    view.reference.map((n) => n.velocity),
+    [21, 87]
+  )
+  const layout = timeline(view.notes, view.reference, 500, 0, {
+    gain: 6,
+    split: view.split,
+  })
+  assert.deepEqual(layout.points, layout.pinned)
 })

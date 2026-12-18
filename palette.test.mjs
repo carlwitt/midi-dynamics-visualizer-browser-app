@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { velocityColor } from './palette.mjs'
+import { velocityColor, dotColor } from './palette.mjs'
 
 test('colors saturate at 10 and 100 and distinguish every velocity between them', () => {
   assert.deepEqual(velocityColor(1), velocityColor(10))
@@ -22,5 +22,21 @@ test('higher velocities are darker with legible labels across the ramp', () => {
     const contrast =
       ink === '#fff' ? 1.05 / (light + 0.05) : (light + 0.05) / 0.05
     assert.ok(contrast >= 4.5, 'low contrast at velocity ' + v)
+  }
+})
+
+test('microscope dots use a logarithmic velocity scale with the same warm endpoints', () => {
+  assert.equal(dotColor(1), velocityColor(10).fill)
+  assert.equal(dotColor(127), velocityColor(100).fill)
+  // The geometric midpoint of 10 and 100 is close to 32.
+  const channels = (color) => color.match(/\d+/g).map(Number)
+  const middle = channels(velocityColor(55).fill)
+  const geometric = channels(dotColor(32))
+  assert.ok(geometric.every((value, i) => Math.abs(value - middle[i]) <= 2))
+  for (let v = 11; v <= 100; v++) {
+    const before = channels(dotColor(v - 1))
+    const after = channels(dotColor(v))
+    assert.ok(after.every((value, i) => value <= before[i]))
+    assert.notDeepEqual(before, after)
   }
 })

@@ -1,4 +1,4 @@
-import { velocityColor } from './palette.mjs?v=eb040094f016'
+import { velocityColor } from './palette.mjs?v=6f50af3a002b'
 import { PianoRoll } from './roll.js?v=5392e370571d'
 import { CHORD_WINDOW_MS } from './notes.mjs?v=539c902f28db'
 export const $ = (id) => document.getElementById(id)

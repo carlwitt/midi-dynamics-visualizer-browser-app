@@ -3,7 +3,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Keyweight · MIDI piano practice</title>
-  <link rel="stylesheet" href="./style.css?v=27686453d092" />
+  <link rel="stylesheet" href="./style.css?v=1f46323dfdae" />
   <header>
     <strong>
       <svg
@@ -127,6 +127,13 @@
         <div class="takeTools">
           <div class="takeInfo">
             <span id="captureStatus" role="status">Ready</span>
+            <span
+              id="dotLegend"
+              hidden
+              title="MIDI velocity on a logarithmic scale from 10 to 100"
+            >
+              Soft <span id="dotSamples" aria-hidden="true"></span> Strong
+            </span>
           </div>
           <div id="takeActions" class="takeActions" hidden>
             <div class="stepButtons">
@@ -248,5 +255,5 @@
       Bars show how hard you struck each key, from 1 to 127.
     </footer>
   </main>
-  <script type="module" src="./app.js?v=970f03916956"></script>
+  <script type="module" src="./app.js?v=2409e8debd39"></script>
 </html>

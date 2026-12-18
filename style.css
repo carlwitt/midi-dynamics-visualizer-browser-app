@@ -858,3 +858,48 @@ footer {
     max-width: 39vw;
   }
 }
+
+.pitchFocus,
+.pitchBounds,
+#focusModes {
+  display: flex;
+  align-items: center;
+}
+.pitchFocus {
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+#focusModes {
+  padding: 3px;
+  background: var(--paper);
+  border-radius: 9px;
+}
+#ornamentPlot #focusModes button {
+  padding: 6px 10px;
+  border: 0;
+  color: var(--muted);
+  background: transparent;
+  border-radius: 6px;
+}
+#ornamentPlot #focusModes button:hover {
+  color: var(--accent);
+}
+#ornamentPlot #focusModes button[aria-pressed='true'] {
+  color: var(--surface);
+  background: var(--sage);
+}
+.pitchBounds {
+  gap: 7px;
+}
+#ornamentPlot .pitchBounds select {
+  padding: 6px 8px;
+  min-width: 72px;
+}
+#hiddenNotes:empty {
+  display: none;
+}
+@media (max-width: 480px) {
+  #ornamentPlot #focusModes button {
+    padding-inline: 8px;
+  }
+}

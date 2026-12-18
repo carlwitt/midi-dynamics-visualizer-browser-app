@@ -2,7 +2,10 @@ import {
   OrnamentSession,
   SILENCE_MS,
   timeline,
-} from './ornament.mjs?v=3b7d0956f740'
+  pitchWindow,
+  pitchTraces,
+  traceHints,
+} from './ornament.mjs?v=7e01df9c7738'
 const $ = (id) => document.getElementById(id)
 
 export class Microscope {
@@ -21,6 +24,22 @@ export class Microscope {
       clearTimeout(this.timer)
       this.session = new OrnamentSession()
       this.draw()
+    }
+    for (const button of $('focusModes').children) {
+      button.onclick = () => {
+        this.session.selected.focus = { mode: button.dataset.focus }
+        this.draw()
+      }
+    }
+    for (const control of [$('lowPitch'), $('highPitch')]) {
+      control.onchange = () => {
+        let low = Number($('lowPitch').value)
+        let high = Number($('highPitch').value)
+        // Moving one limit beyond the other selects a single pitch.
+        if (low > high) low = high = Number(control.value)
+        this.session.selected.focus = { mode: 'custom', low, high }
+        this.draw()
+      }
     }
     $('previousTake').onclick = () => this.browse(1)
     $('nextTake').onclick = () => this.browse(-1)
@@ -85,7 +104,7 @@ export class Microscope {
     $('clearTakes').disabled = !take
     $('takeActions').hidden = !take
     if (!take) {
-      $('takeHelp').textContent = 'Only note starts are measured.'
+      $('takeHelp').textContent = 'Auto focuses on the busiest pitch range.'
       $('attackGraph').replaceChildren()
       $('takes').replaceChildren()
       return
@@ -112,19 +131,56 @@ export class Microscope {
       : pinned
       ? 'Play again to compare with this take.'
       : 'Pin a take to compare with your next attempt.'
-    this.chart(notes, comparing ? pinned.notes : [], take.hints)
+    const reference = comparing ? pinned.notes : []
+    const previous = recording && take === this.lastTake ? this.liveRange : null
+    const view = pitchWindow(notes, reference, take.focus, previous)
+    this.liveRange =
+      recording && view.mode === 'auto' && notes.length >= 5
+        ? { low: view.low, high: view.high }
+        : null
+    if (comparing && !view.reference.length)
+      $('reference').textContent += ' outside range'
+    this.drawFocus(view, notes.length - view.notes.length)
+    this.chart(view, notes, reference)
   }
 
-  chart(notes, reference, hints) {
+  drawFocus({ mode, pitches, low, high, split }, hidden) {
+    for (const button of $('focusModes').children) {
+      const choice = button.dataset.focus
+      button.hidden =
+        split === null && (choice === 'lower' || choice === 'upper')
+      button.setAttribute('aria-pressed', String(mode === choice))
+    }
+    const key = pitches.join(',')
+    for (const select of [$('lowPitch'), $('highPitch')]) {
+      if (select.dataset.pitches !== key) {
+        select.replaceChildren(
+          ...pitches.map((p) => new Option(this.name(p), p))
+        )
+        select.dataset.pitches = key
+      }
+    }
+    $('lowPitch').value = low
+    $('highPitch').value = high
+    $('hiddenNotes').textContent = hidden ? hidden + ' hidden' : ''
+  }
+
+  chart({ notes, reference, split }, allNotes, allReference) {
     const scroll = $('attackScroll')
     const svg = $('attackGraph')
-    const count = Math.max(notes.length, reference.length)
+    // Pitch zoom never stretches time or moves the horizontal scroll position.
+    const count = Math.max(allNotes.length, allReference.length)
+    const fullDuration = Math.max(
+      allNotes.at(-1).onset,
+      allReference.at(-1)?.onset ?? 0
+    )
     const width = Math.max(scroll.clientWidth, count * 10 + 48)
     $('attackArea').style.width = width + 'px'
     const { x, lanes, height, duration, points, pinned } = timeline(
       notes,
       reference,
-      width
+      width,
+      fullDuration
     )
     svg.setAttribute('height', height + 38)
     $('pitchTicks').setAttribute('height', height + 38)
@@ -153,17 +209,28 @@ export class Microscope {
             .map((p) => p.x + ',' + p.y)
             .join(' ')}"/>`
         : ''
-    html += trace(pinned, 'pinnedLine')
+    for (const group of pitchTraces(reference, split))
+      html += trace(
+        group.map((i) => pinned[i]),
+        'pinnedLine'
+      )
     for (const p of pinned) {
       html += `<circle cx="${p.x}" cy="${p.y}" r="7" stroke="var(--sage)" fill="var(--surface)"/>`
     }
-    html += trace(points, 'actualLine')
-    points.forEach((p, i) => {
-      const prev = points[i - 1]
-      if (prev?.y === p.y)
-        html += `<path class="repeat" d="M${prev.x} ${p.y}H${p.x}"/>`
+    const hints = []
+    for (const group of pitchTraces(notes, split)) {
+      const series = group.map((i) => points[i])
+      html += trace(series, 'actualLine')
+      for (let i = 1; i < series.length; i++) {
+        const p = series[i],
+          prev = series[i - 1]
+        if (prev.y === p.y)
+          html += `<path class="repeat" d="M${prev.x} ${p.y}H${p.x}"/>`
+      }
+      if (!this.session.recording) hints.push(...traceHints(notes, group))
+    }
+    for (const p of points)
       html += `<circle class="attack" cx="${p.x}" cy="${p.y}" r="5"/>`
-    })
     for (const hint of hints) {
       const p = points[hint.index]
       html += `<circle cx="${p.x}" cy="${
@@ -180,7 +247,10 @@ export class Microscope {
         .join(', ')
     )
     if (this.session.recording) {
-      scroll.scrollLeft = Math.max(0, points.at(-1).x + 24 - scroll.clientWidth)
+      scroll.scrollLeft = Math.max(
+        0,
+        x(allNotes.at(-1).onset) + 24 - scroll.clientWidth
+      )
     } else if (this.lastTake !== this.session.selected) {
       scroll.scrollLeft = 0
     }

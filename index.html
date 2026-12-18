@@ -3,7 +3,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Keyweight · MIDI piano practice</title>
-  <link rel="stylesheet" href="./style.css?v=230efb77dc15" />
+  <link rel="stylesheet" href="./style.css?v=c15fc1324bdf" />
   <header>
     <strong>
       <svg
@@ -146,14 +146,35 @@
           </div>
         </div>
         <div id="ornamentEmpty">
-          <b>Play the ornament on its own</b>
+          <b>Play your passage</b>
           <p>
-            Pause for 1.5 seconds to hold the result. Play again for a new take.
+            Play with either or both hands. Pause for 1.5 seconds to review.
           </p>
         </div>
         <div id="takeReview" hidden>
           <div class="traceHeading">
-            <span>Pitch</span>
+            <div class="pitchFocus" role="group" aria-label="Pitch focus">
+              <div id="focusModes">
+                <button
+                  data-focus="auto"
+                  title="Focus on the smallest pitch range containing at least 80% of note starts"
+                >
+                  Auto 80%
+                </button>
+                <button data-focus="all">All</button>
+                <button data-focus="lower">Lower</button>
+                <button data-focus="upper">Upper</button>
+              </div>
+              <div class="pitchBounds">
+                <select id="lowPitch" aria-label="Lowest pitch shown"></select>
+                <span>to</span>
+                <select
+                  id="highPitch"
+                  aria-label="Highest pitch shown"
+                ></select>
+              </div>
+              <span id="hiddenNotes"></span>
+            </div>
             <span id="reference" hidden></span>
           </div>
           <div class="timelineFrame">
@@ -197,5 +218,5 @@
       Bars show how hard you struck each key, from 1 to 127.
     </footer>
   </main>
-  <script type="module" src="./app.js?v=20aac33057c4"></script>
+  <script type="module" src="./app.js?v=61f63d2d560f"></script>
 </html>

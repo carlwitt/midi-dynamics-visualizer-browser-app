@@ -1,6 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { OrnamentSession, timeline } from './ornament.mjs'
+import {
+  OrnamentSession,
+  timeline,
+  pitchWindow,
+  pitchTraces,
+  traceHints,
+  possibleOmissions,
+} from './ornament.mjs'
 function play(session, pitches, gaps, start = 0) {
   let time = start
   pitches.forEach((p, i) => {
@@ -46,7 +53,7 @@ test('repeat plus a doubled local gap suggests a possible missing alternating at
     [62, 60, 62, 60, 60, 62, 59, 60],
     [116, 104, 93, 160, 70, 80, 96]
   )
-  assert.deepEqual(take.hints, [{ index: 4, pitch: 62 }])
+  assert.deepEqual(possibleOmissions(take.notes), [{ index: 4, pitch: 62 }])
   assert.equal(take.notes.length, 8)
   assert.equal(take.notes[4].onset, 473)
 })
@@ -70,13 +77,13 @@ test('a slow note, ordinary repeat, different channels or turn alone do not impl
       [100, 91, 82, 125],
     ],
   ])
-    assert.deepEqual(play(s, keys, gaps).hints, [])
+    assert.deepEqual(possibleOmissions(play(s, keys, gaps).notes), [])
   s.receive([144, 60, 40], 0)
   s.receive([144, 62, 40], 80)
   s.receive([144, 60, 40], 160)
   s.receive([145, 60, 40], 320)
   s.finish()
-  assert.deepEqual(s.selected.hints, [])
+  assert.deepEqual(possibleOmissions(s.selected.notes), [])
 })
 test('pin survives history rotation, old takes are selectable and retries follow the newest', () => {
   const s = new OrnamentSession()
@@ -134,4 +141,90 @@ test('pitch rows fit single pitches, accidentals and the full MIDI range', () =>
       prev = y
     }
   }
+})
+
+const phrase = (pitches) =>
+  pitches.map((pitch, i) => ({ pitch, onset: i * 80, channel: 0 }))
+
+test('auto finds the narrowest interval containing 80% of attacks in either hand', () => {
+  for (const melody of [
+    [38, 45],
+    [77, 85],
+    [38, 85],
+  ]) {
+    const notes = phrase([melody[0], 60, 62, 60, 62, melody[1], 60, 62, 60, 62])
+    const view = pitchWindow(notes)
+    assert.deepEqual([view.low, view.high], [60, 62])
+    assert.equal(view.notes.length, 8)
+    assert.equal(view.notes[0].onset, 80)
+    assert.deepEqual(pitchWindow(notes, [], { mode: 'all' }).notes, notes)
+  }
+})
+test('an isolated ornament keeps its neighboring turn and short takes stay intact', () => {
+  for (const pitches of [
+    [48, 72, 74, 72],
+    [60, 62, 60, 62, 59, 62, 60, 62, 60, 62],
+  ]) {
+    const notes = phrase(pitches)
+    assert.deepEqual(pitchWindow(notes).notes, notes)
+  }
+})
+test('a 3:1 passage keeps both lines independent inside the 80% window', () => {
+  const notes = phrase([72, 74, 72, 46, 74, 72, 74, 43, 72, 74, 72, 45])
+  const view = pitchWindow(notes)
+  assert.deepEqual([view.low, view.high], [46, 74])
+  assert.equal(view.notes.length, 10)
+  const [bass, trill] = pitchTraces(view.notes, view.split)
+  assert.deepEqual(bass, [3])
+  assert.deepEqual(
+    trill.map((i) => view.notes[i].pitch),
+    [72, 74, 72, 74, 72, 74, 72, 74, 72]
+  )
+  assert.deepEqual(
+    pitchWindow(notes, [], { mode: 'lower' }).notes.map((n) => n.pitch),
+    [46, 43, 45]
+  )
+  assert.equal(pitchWindow(notes, [], { mode: 'upper' }).notes.length, 9)
+})
+test('manual zoom shares the original clock and pitch filter with a pin', () => {
+  const notes = phrase([40, 60, 62, 60, 44, 62, 60, 62, 42])
+  const pin = phrase([43, 60, 62, 60, 45, 62, 60, 62, 48])
+  const view = pitchWindow(notes, pin, { mode: 'custom', low: 60, high: 62 })
+  const zoom = timeline(view.notes, view.reference, 500, notes.at(-1).onset)
+  const full = timeline(notes, pin, 500)
+  assert.equal(zoom.duration, full.duration)
+  assert.deepEqual(zoom.points, zoom.pinned)
+  assert.equal(zoom.points[0].x, full.points[1].x)
+  assert.equal(zoom.points.at(-1).x, full.points.at(-2).x)
+  assert.deepEqual([...zoom.lanes.keys()], [62, 60])
+  assert.equal(
+    pitchWindow(notes, pin, { mode: 'custom', low: 60, high: 60 }).notes.length,
+    3
+  )
+})
+test('an interleaved accompaniment neither masks nor invents omission hints', () => {
+  const notes = phrase([62, 60, 62, 60, 40, 60, 62, 60, 62, 60])
+  const view = pitchWindow(notes)
+  const [trill] = pitchTraces(view.notes, view.split)
+  assert.deepEqual(traceHints(view.notes, trill), [{ index: 4, pitch: 62 }])
+  const [, upper] = pitchTraces(notes, view.split)
+  assert.deepEqual(traceHints(notes, upper), [{ index: 5, pitch: 62 }])
+  notes[4].onset = notes[5].onset = notes[3].onset + 80
+  assert.deepEqual(traceHints(notes, upper), [])
+})
+
+test('live focus tolerates one incoming melody note, then settles to the exact 80% range', () => {
+  const notes = phrase([40, 72, 74, 72, 74, 42])
+  const first = pitchWindow(notes.slice(0, 5))
+  const live = pitchWindow(notes, [], undefined, first)
+  assert.deepEqual([live.low, live.high], [72, 74])
+  const finished = pitchWindow(notes)
+  assert.deepEqual([finished.low, finished.high], [42, 74])
+  const wider = pitchWindow(
+    phrase([40, 72, 74, 72, 74, 42, 44]),
+    [],
+    undefined,
+    live
+  )
+  assert.equal(wider.low, 42)
 })

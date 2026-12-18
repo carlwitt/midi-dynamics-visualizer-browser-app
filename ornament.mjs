@@ -2,6 +2,109 @@ export const SILENCE_MS = 1500
 const HISTORY = 10
 const MAX_ATTACKS = 256
 
+// Slide a window over attacks, including duplicates. Equal-width windows
+// favor the one containing more attacks when pitches tie at a boundary.
+function densestRange(notes, previous) {
+  const sorted = notes.map((n) => n.pitch).sort((a, b) => a - b)
+  const target = Math.ceil(sorted.length * 0.8)
+  let best
+  let end = 0
+  for (let start = 0; start + target <= sorted.length; start++) {
+    if (sorted[start] === sorted[start - 1]) continue
+    end = Math.max(end, start + target - 1)
+    while (sorted[end + 1] === sorted[end]) end++
+    const low = sorted[start],
+      high = sorted[end]
+    const span = high - low,
+      count = end - start + 1
+    if (!best || span < best.span || (span === best.span && count > best.count))
+      best = { low, high, span, count }
+  }
+  // At four trill strikes per melody note, the next melody note can
+  // temporarily push the trill just below 80%. Allow one strike of slack
+  // before widening a live range. Completed takes always use the exact fit.
+  if (
+    previous &&
+    previous.low < previous.high &&
+    previous.high - previous.low < best.span
+  ) {
+    const inside = sorted.filter((p) => p >= previous.low && p <= previous.high)
+    if (inside.length >= target - 1) return previous
+  }
+  return best
+}
+
+// The active take chooses the focus. A pin shares its bounds and clock,
+// but doesn't influence which pitches are most frequent.
+export function pitchWindow(
+  notes,
+  reference = [],
+  focus = { mode: 'auto' },
+  previous
+) {
+  const played = [...new Set(notes.map((n) => n.pitch))].sort((a, b) => a - b)
+  const pitches = [
+    ...new Set([...played, ...reference.map((n) => n.pitch)]),
+  ].sort((a, b) => a - b)
+  let low = pitches[0],
+    high = pitches.at(-1)
+  let split = null
+  let widest = 4
+  for (let i = 1; i < played.length; i++) {
+    const gap = played[i] - played[i - 1]
+    if (gap > widest) {
+      widest = gap
+      split = (played[i] + played[i - 1]) / 2
+    }
+  }
+  let mode = focus.mode
+  if (mode === 'custom') {
+    const available = pitches.filter((p) => p >= focus.low && p <= focus.high)
+    if (available.length) {
+      low = available[0]
+      high = available.at(-1)
+    } else mode = 'auto'
+  }
+  if ((mode === 'lower' || mode === 'upper') && split === null) mode = 'auto'
+  if (mode === 'lower') high = pitches.findLast((p) => p <= split)
+  if (mode === 'upper') low = pitches.find((p) => p > split)
+  // Keep the entire turn visible for a short or close-position ornament.
+  if (mode === 'auto' && notes.length >= 5 && played.at(-1) - played[0] >= 5) {
+    const range = densestRange(notes, previous)
+    low = range.low
+    high = range.high
+  }
+  const visible = (n) => n.pitch >= low && n.pitch <= high
+  return {
+    mode,
+    low,
+    high,
+    pitches,
+    split,
+    notes: notes.filter(visible),
+    reference: reference.filter(visible),
+  }
+}
+
+// Link consecutive starts within each register, even if the other hand
+// played in between. Keep indices into the plotted points for hint rings.
+export function pitchTraces(notes, split) {
+  const groups = [[], []]
+  notes.forEach((note, i) => {
+    const group = split !== null && note.pitch > split ? 1 : 0
+    groups[group].push(i)
+  })
+  return groups.filter((group) => group.length)
+}
+
+export function traceHints(notes, indices) {
+  const line = indices.map((index, i) => ({
+    ...notes[index],
+    gap: i ? notes[index].onset - notes[indices[i - 1]].onset : null,
+  }))
+  return possibleOmissions(line).map((h) => ({ ...h, index: indices[h.index] }))
+}
+
 // A missing B in A B A B A would leave two A attacks about two gaps apart.
 // Require an actual alternating run on at least one side of the repeat.
 export function possibleOmissions(notes) {
@@ -44,8 +147,9 @@ export function possibleOmissions(notes) {
 
 // Give each played pitch one row, shared with the pinned take. Keep time
 // proportional, including rests, acceleration and simultaneous attacks.
-export function timeline(notes, reference, width) {
+export function timeline(notes, reference, width, fullDuration = 0) {
   const duration = Math.max(
+    fullDuration,
     notes.at(-1)?.onset ?? 0,
     reference.at(-1)?.onset ?? 0,
     200
@@ -92,7 +196,7 @@ export class OrnamentSession {
       this.selected.notes.length >= MAX_ATTACKS
     ) {
       this.finish()
-      this.selected = { id: ++this.serial, notes: [], hints: [] }
+      this.selected = { id: ++this.serial, notes: [] }
       this.takes.unshift(this.selected)
       // Retain ten completed takes in addition to the one being played.
       this.takes.length = Math.min(this.takes.length, HISTORY + 1)
@@ -110,10 +214,7 @@ export class OrnamentSession {
   }
 
   finish() {
-    if (!this.recording) return
     this.recording = false
-    const take = this.selected
-    take.hints = possibleOmissions(take.notes)
   }
 
   get choices() {

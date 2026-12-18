@@ -25,8 +25,11 @@ Timing uses Web MIDI event timestamps or the keyboard’s embedded Bluetooth LE 
 
 ## [Ornament microscope](https://carlwitt.github.io/midi-dynamics-visualizer-browser-app/#ornament)
 
-Choose the microscope and play the ornament on its own. Every MIDI note-on with positive velocity counts, including accompaniment. Releases and pedal events are ignored. A pause of 1.5 seconds between attacks holds the result for review. The next strike starts a new take. A continuous run splits after 256 attacks.
+Play the passage with one or both hands. Every MIDI note-on with positive velocity counts, including accompaniment. Releases and pedal events are ignored. A pause of 1.5 seconds between attacks holds the result for review. The next strike starts a new take. A continuous run splits after 256 attacks.
 
+- **Auto 80%** focuses on the narrowest pitch range containing at least 80% of note starts in the active take. It counts every strike, including repetitions. During recording, one extra note can fall outside the range to keep the view steady. The final range is recalculated at capture. For fewer than five notes or a span under five semitones, the full passage stays visible.
+- **All** shows the entire passage. **Lower** and **Upper** appear when the played pitches leave a gap of at least five semitones. The largest such gap divides the two lines, so notes in one register do not interrupt the other. This estimates the parts by pitch. Hands that overlap can share a line.
+- Choose the low and high pitches to isolate any range, including one key. The selection is remembered for that take. A new take starts in Auto. Changing the pitch range keeps the original time axis, applies the same bounds to a pinned take and leaves all recorded notes intact.
 - Each dot marks the start of a note. Pitches have their own labeled rows, highest first. Time in milliseconds runs left to right. Narrower spacing shows acceleration.
 - A clean two-note trill zigzags between rows. A flat, heavier line connects consecutive strikes of the same pitch. A ring marks a repeat that could indicate a missed note in an alternating pattern. Hover over the ring for the possible missing pitch.
 - Use the left and right arrows to browse older and newer takes after capture. The keyboard’s left and right arrows do the same.

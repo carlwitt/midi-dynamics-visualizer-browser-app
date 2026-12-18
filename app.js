@@ -1,4 +1,4 @@
-import { Microscope } from './microscope.js?v=2637cfa7eed5'
+import { Microscope } from './microscope.js?v=39d6b28339a9'
 import { MIDI_SERVICE, openBluetoothMidi } from './ble-midi.mjs?v=cf674228490a'
 import { Notes } from './notes.mjs?v=539c902f28db'
 import {

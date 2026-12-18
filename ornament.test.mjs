@@ -326,3 +326,30 @@ test('pitch focus keeps the correct strike velocities for the current take and i
   })
   assert.deepEqual(layout.points, layout.pinned)
 })
+
+test('key releases and retriggers record playback holds by channel without altering attacks', () => {
+  const s = new OrnamentSession()
+  s.receive([144, 60, 78], 0)
+  s.receive([145, 60, 50], 5)
+  assert.equal(s.receive([129, 60, 47], 42), false)
+  s.receive([144, 60, 65], 80)
+  assert.equal(s.receive([144, 60, 0], 102.5), false)
+  s.finish()
+  assert.deepEqual(
+    s.selected.notes.map((n) => [n.onset, n.duration]),
+    [
+      [0, 80],
+      [5, 37],
+      [80, 22.5],
+    ]
+  )
+  assert.equal(s.held.size, 0)
+})
+test('an unfinished key hold never leaks into the next take', () => {
+  const s = new OrnamentSession()
+  s.receive([144, 60, 55], 0)
+  s.receive([144, 60, 70], 2500)
+  s.receive([128, 60, 0], 2560)
+  assert.equal(s.takes[1].notes[0].duration, undefined)
+  assert.equal(s.selected.notes[0].duration, 60)
+})

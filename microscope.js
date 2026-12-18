@@ -5,7 +5,8 @@ import {
   pitchWindow,
   pitchTraces,
   traceHints,
-} from './ornament.mjs?v=b8f8856f241d'
+} from './ornament.mjs?v=5cb389c17173'
+import { TakePlayer } from './playback.mjs?v=f36d48a08132'
 import { dotColor } from './palette.mjs?v=6f50af3a002b'
 const $ = (id) => document.getElementById(id)
 
@@ -28,6 +29,22 @@ export class Microscope {
   gain = 6
   constructor(name) {
     this.name = name
+    this.player = new TakePlayer(
+      (state) => this.showPlayer(state),
+      (position) => this.movePlayhead(position)
+    )
+    $('playTake').onclick = () => this.player.toggle(this.visibleNotes)
+    $('stopTake').onclick = () => this.player.stop()
+    $('playSpeed').oninput = () => {
+      const percent = $('playSpeed').value
+      $('speedValue').value = percent + '%'
+      $('playSpeed').setAttribute('aria-valuetext', percent + '%')
+      this.player.setSpeed(Number(percent) / 100)
+    }
+    $('playSpeed').oninput()
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) this.player.stop()
+    })
     for (const velocity of [10, 18, 32, 56, 100]) {
       const sample = document.createElement('span')
       sample.style.backgroundColor = dotColor(velocity)
@@ -42,6 +59,9 @@ export class Microscope {
       this.draw()
     }
     $('clearTakes').onclick = () => {
+      this.player.stop()
+      this.visibleNotes = []
+      this.lastTake = null
       clearTimeout(this.timer)
       this.session = new OrnamentSession()
       this.draw()
@@ -92,8 +112,39 @@ export class Microscope {
     }).observe($('attackScroll'))
   }
 
+  showPlayer(state) {
+    const playing = state === 'playing'
+    const label = playing ? 'Pause' : state === 'paused' ? 'Resume' : 'Play'
+    $('playTake').querySelector('span').textContent = label
+    $('playTake').title = label + ' visible notes'
+    $('playTake')
+      .querySelector('path')
+      .setAttribute(
+        'd',
+        playing ? 'M1 1H5V13H1ZM7 1H11V13H7Z' : 'M1 1L11 7L1 13Z'
+      )
+    $('stopTake').disabled = !playing && state !== 'paused'
+    $('playError').hidden = state !== 'error'
+  }
+
+  movePlayhead(position) {
+    this.position = position
+    const head = $('playhead')
+    head.hidden = position == null
+    if (head.hidden) return
+    const left = this.timeX(position)
+    head.style.transform = 'translateX(' + left + 'px)'
+    const scroll = $('attackScroll')
+    if (
+      left < scroll.scrollLeft + 12 ||
+      left > scroll.scrollLeft + scroll.clientWidth - 12
+    )
+      scroll.scrollLeft = Math.max(0, left - scroll.clientWidth * 0.25)
+  }
+
   receive(data, time) {
     if (!this.session.receive(data, time)) return
+    this.player.stop()
     clearTimeout(this.timer)
     this.timer = setTimeout(() => this.finish(), SILENCE_MS)
     // Render one frame for all attacks in a Bluetooth packet.
@@ -104,6 +155,7 @@ export class Microscope {
       })
   }
   finish() {
+    this.player.stop()
     clearTimeout(this.timer)
     if (!this.session.recording) return
     this.session.finish()
@@ -173,6 +225,20 @@ export class Microscope {
         : null
     if (comparing && !view.reference.length)
       $('reference').textContent += ' outside range'
+    // A redraw or timing change can keep playing. A different selection
+    // must never leave the old passage sounding under the new chart.
+    if (
+      this.player.state !== 'idle' &&
+      (take !== this.lastTake ||
+        view.notes.length !== this.visibleNotes.length ||
+        view.notes.some((n, i) => n !== this.visibleNotes[i]))
+    )
+      this.player.stop()
+    this.visibleNotes = view.notes
+    $('playTake').disabled = recording || !view.notes.length
+    $('playScope').textContent =
+      view.notes.length < notes.length ? 'Visible notes only' : ''
+    if (take !== this.lastTake) $('playError').hidden = true
     this.drawFocus(view, notes.length - view.notes.length)
     this.chart(view, notes, reference)
   }
@@ -216,6 +282,9 @@ export class Microscope {
       fullDuration,
       { gain: this.gain, split }
     )
+    this.timeX = x
+    $('playhead').style.height = height + 'px'
+    if (this.position != null) this.movePlayhead(this.position)
     svg.setAttribute('height', height + 38)
     $('pitchTicks').setAttribute('height', height + 38)
     let html = ''

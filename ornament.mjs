@@ -235,9 +235,24 @@ export class OrnamentSession {
   selected = null
   recording = false
   serial = 0
+  held = new Map()
 
   receive([status, pitch, velocity], time = performance.now()) {
-    if (status >> 4 !== 9 || !velocity) return false
+    const type = status >> 4
+    if (type !== 8 && type !== 9) return false
+    // Note-offs and retriggers end a key hold for playback only. Neither
+    // the capture timer nor the timing analysis depends on key releases.
+    const key = (status & 15) * 128 + pitch
+    const held = this.held.get(key)
+    if (held) {
+      if (
+        time >= held.time &&
+        time - this.selected.notes.at(-1).time < SILENCE_MS
+      )
+        held.duration = time - held.time
+      this.held.delete(key)
+    }
+    if (type === 8 || !velocity) return false
     const last = this.selected?.notes.at(-1)
     if (
       !this.recording ||
@@ -261,10 +276,12 @@ export class OrnamentSession {
       onset: notes.length ? time - notes[0].time : 0,
       gap: notes.length ? time - last.time : null,
     })
+    this.held.set(key, notes.at(-1))
     return true
   }
 
   finish() {
+    this.held.clear()
     this.recording = false
   }
 

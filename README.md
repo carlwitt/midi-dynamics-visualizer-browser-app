@@ -25,11 +25,14 @@ Timing uses Web MIDI event timestamps or the keyboard’s embedded Bluetooth LE 
 
 ## [Ornament microscope](https://carlwitt.github.io/midi-dynamics-visualizer-browser-app/#ornament)
 
-Play the passage with one or both hands. Every MIDI note-on with positive velocity counts, including accompaniment. Releases and pedal events are ignored. A pause of 1.5 seconds between attacks holds the result for review. The next strike starts a new take. A continuous run splits after 256 attacks.
+Play the passage with one or both hands. Every MIDI note-on with positive velocity counts, including accompaniment. Key releases affect playback only. The microscope ignores pedal events. A pause of 1.5 seconds between attacks holds the result for review. The next strike starts a new take. A continuous run splits after 256 attacks.
 
 - **Auto 80%** focuses on the narrowest pitch range containing at least 80% of note starts in the active take. It counts every strike, including repetitions. During recording, one extra note can fall outside the range to keep the view steady. The final range is recalculated at capture. For fewer than five notes or a span under five semitones, the full passage stays visible.
 - **All** shows the entire passage. **Lower** and **Upper** appear when the played pitches leave a gap of at least five semitones. The largest such gap divides the two lines, so notes in one register do not interrupt the other. This estimates the parts by pitch. Hands that overlap can share a line.
 - Choose the low and high pitches to isolate any range, including one key. The selection is remembered for that take. A new take starts in Auto. The same pitch limits apply to a pinned take. All recorded notes and timestamps stay intact.
+- **Play** sounds the visible notes in the selected take through the browser. Choose **All** to hear both hands, or isolate a register to hear just the trill or melody. A pinned take stays silent until selected.
+- **Speed** starts at 50%. Move the slider from 10% to 100% during playback or while paused. Slowing down stretches the time between strikes and key holds while preserving pitch. **Stop** resets playback. Playing a new note, changing the visible notes or leaving the microscope stops the sound.
+- The playhead follows the chart even when timing is magnified. Audio always follows the recorded timestamps at the chosen speed. The browser synthesizes a tone for each pitch with volume based on MIDI velocity. A missing key release gets a short 150 ms hold before speed adjustment.
 - **Timing** starts at **6×**. Near the usual gap between strikes, a 5% longer gap looks about 33% wider. Use **3×** for a gentler effect, **12×** for subtle unevenness, or **Real time** for proportional spacing. You can switch on a captured take.
 - Magnification uses a power curve around the median gap of the busiest visible register. Large changes taper off to limit the extra stretch. To study the melody's own timing, isolate it with **Upper**, **Lower** or the pitch limits.
 - Both parts, a pinned take and the millisecond labels follow the same scale. Simultaneous notes stay aligned. Use **Real time** to judge exact durations or compare the pace of two parts independently.
@@ -51,6 +54,7 @@ Run `python3 -m http.server 8765 --bind 127.0.0.1` from the repository root and 
 - `palette.mjs` defines the shared velocity colors.
 - `roll.js` handles scrolling, labels and pause. `roll-mark.mjs` calculates visible starts, durations, sustain and connections.
 - `ornament.mjs` groups and analyzes attacks. `microscope.js` handles recording, take selection and chart interaction.
+- `playback.mjs` schedules the selected notes and playhead against the Web Audio clock.
 - `view.js` renders the chart, keyboard, and browser diagnostics.
 
 After changing scripts or styles, run `node assets.mjs --write` and commit the updated import URLs together with the changes. This keeps browsers from using cached scripts with a newer page. Run `node --test` to check cache keys and MIDI behavior. No dependencies or build step are needed.

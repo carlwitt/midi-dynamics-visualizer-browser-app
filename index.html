@@ -3,7 +3,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Keyweight · MIDI piano practice</title>
-  <link rel="stylesheet" href="./style.css?v=1f46323dfdae" />
+  <link rel="stylesheet" href="./style.css?v=356c226212fc" />
   <header>
     <strong>
       <svg
@@ -228,8 +228,64 @@
             >
               <div id="attackArea">
                 <svg id="attackGraph" height="312" role="img"></svg>
+                <div id="playhead" hidden aria-hidden="true"></div>
               </div>
             </div>
+          </div>
+          <div class="playback" role="group" aria-label="Take playback">
+            <div class="playButtons">
+              <button
+                id="playTake"
+                type="button"
+                disabled
+                title="Play visible notes"
+              >
+                <svg
+                  width="12"
+                  height="14"
+                  viewBox="0 0 12 14"
+                  aria-hidden="true"
+                  fill="currentColor"
+                >
+                  <path d="M1 1L11 7L1 13Z" />
+                </svg>
+                <span>Play</span>
+              </button>
+              <button
+                id="stopTake"
+                type="button"
+                disabled
+                aria-label="Stop playback"
+                title="Stop playback"
+              >
+                <svg
+                  width="12"
+                  height="14"
+                  viewBox="0 0 12 14"
+                  aria-hidden="true"
+                  fill="currentColor"
+                >
+                  <rect x="1" y="2" width="10" height="10" rx="1" />
+                </svg>
+              </button>
+            </div>
+            <label class="speedControl" for="playSpeed">
+              Speed
+              <input
+                id="playSpeed"
+                type="range"
+                min="10"
+                max="100"
+                step="5"
+                value="50"
+                aria-label="Playback speed"
+              />
+              <output id="speedValue" for="playSpeed">50%</output>
+            </label>
+            <span id="playScope"></span>
+            <span id="playError" role="alert" hidden
+              >Audio unavailable. Check your browser’s sound settings.</span
+            >
           </div>
         </div>
         <div class="takeFoot">
@@ -255,5 +311,5 @@
       Bars show how hard you struck each key, from 1 to 127.
     </footer>
   </main>
-  <script type="module" src="./app.js?v=2409e8debd39"></script>
+  <script type="module" src="./app.js?v=2ce92418a07a"></script>
 </html>

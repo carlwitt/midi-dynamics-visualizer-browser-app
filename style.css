@@ -932,3 +932,84 @@ footer {
     padding-inline: 8px;
   }
 }
+
+#attackArea {
+  position: relative;
+}
+#playhead {
+  position: absolute;
+  top: 0;
+  left: -1px;
+  width: 2px;
+  background: var(--sage);
+  opacity: 0.8;
+  pointer-events: none;
+}
+#playhead::before {
+  content: '';
+  position: absolute;
+  left: -4px;
+  border: 5px solid transparent;
+  border-top: 7px solid var(--sage);
+}
+.playback,
+.playButtons,
+.speedControl {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.playback {
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  margin: 10px 0 14px;
+  color: var(--muted);
+  font-size: 13px;
+}
+#playTake {
+  min-width: 98px;
+  justify-content: center;
+  color: var(--surface);
+  background: var(--sage);
+  border-color: var(--sage);
+}
+#playTake:enabled:hover {
+  background: #354f40;
+}
+#ornamentPlot #stopTake {
+  padding: 9px 11px;
+}
+.speedControl {
+  flex: 1;
+  max-width: 300px;
+  min-width: 160px;
+}
+#playSpeed {
+  min-width: 60px;
+  width: 100%;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--sage);
+  cursor: pointer;
+}
+#speedValue {
+  color: var(--ink);
+  text-align: right;
+  font-weight: 600;
+  min-width: 4ch;
+}
+#playScope:empty {
+  display: none;
+}
+#playError {
+  color: var(--accent);
+}
+@media (max-width: 560px) {
+  .playback {
+    column-gap: 10px;
+  }
+  #ornamentPlot #playTake {
+    min-width: 86px;
+    padding-inline: 8px;
+  }
+}

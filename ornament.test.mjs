@@ -1,11 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {
-  OrnamentSession,
-  localTrend,
-  velocityScale,
-  timeline,
-} from './ornament.mjs'
+import { OrnamentSession, timeline } from './ornament.mjs'
 function play(session, pitches, gaps, start = 0) {
   let time = start
   pitches.forEach((p, i) => {
@@ -24,11 +19,11 @@ test('only attacks affect timing, including simultaneous and fractional timestam
   s.receive([144, 60, 55], 575.5)
   s.receive([144, 62, 60], 575.5)
   assert.deepEqual(
-    s.selected.notes.map((n) => [n.gap, n.onset, n.velocity]),
+    s.selected.notes.map((n) => [n.gap, n.onset]),
     [
-      [null, 0, 81],
-      [75.5, 75.5, 55],
-      [0, 75.5, 60],
+      [null, 0],
+      [75.5, 75.5],
+      [0, 75.5],
     ]
   )
 })
@@ -52,7 +47,6 @@ test('repeat plus a doubled local gap suggests a possible missing alternating at
     [116, 104, 93, 160, 70, 80, 96]
   )
   assert.deepEqual(take.hints, [{ index: 4, pitch: 62 }])
-  assert.equal(s.index, 4)
   assert.equal(take.notes.length, 8)
   assert.equal(take.notes[4].onset, 473)
 })
@@ -84,15 +78,6 @@ test('a slow note, ordinary repeat, different channels or turn alone do not impl
   s.finish()
   assert.deepEqual(s.selected.hints, [])
 })
-test('the optional trend preserves linear acceleration and the original measurements', () => {
-  const s = new OrnamentSession()
-  const take = play(s, [62, 60, 62, 60, 62], [120, 110, 100, 90])
-  assert.deepEqual(localTrend(take.notes), [null, null, 110, 100, null])
-  assert.deepEqual(
-    take.notes.map((n) => n.gap),
-    [null, 120, 110, 100, 90]
-  )
-})
 test('pin survives history rotation, old takes are selectable and retries follow the newest', () => {
   const s = new OrnamentSession()
   const first = play(s, [62, 60], [90])
@@ -109,23 +94,44 @@ test('pin survives history rotation, old takes are selectable and retries follow
   assert.equal(s.choices.length, 11)
 })
 
-test('microscope positions reflect true onsets and velocity, including coincidences', () => {
+test('a trill zigzags on two pitch rows, even with changing velocities', () => {
   const s = new OrnamentSession()
   const a = play(s, [60, 62, 60, 62], [120, 60, 0])
-  const layout = timeline(a.notes, [], 640)
+  const layout = timeline(a.notes, [], 648)
   const [p, q, r, t] = layout.points
   assert.equal(q.x - p.x, 2 * (r.x - q.x))
   assert.equal(t.x, r.x)
-  assert.ok(p.y < q.y)
-  assert.equal(layout.high - layout.low, 40)
+  assert.ok(p.y > q.y)
+  assert.equal(p.y, r.y)
+  assert.equal(q.y, t.y)
+  assert.deepEqual([...layout.lanes.keys()], [62, 60])
 })
-test('pins use the same time and velocity axes even with a missing note', () => {
+test('pins use the same pitch and time axes, even with a missing note', () => {
   const s = new OrnamentSession()
   const a = play(s, [60, 62, 60], [80, 80])
   const b = play(s, [60, 60], [160])
-  b.notes[1].velocity = a.notes[2].velocity
   const layout = timeline(a.notes, b.notes, 340)
   assert.deepEqual(layout.points[2], layout.pinned[1])
-  const [low, high] = velocityScale([{ velocity: 1 }], [{ velocity: 127 }])
-  assert.ok(low <= 1 && high >= 127)
+  assert.equal(layout.pinned[0].y, layout.pinned[1].y)
+  assert.ok(layout.points[1].y < layout.pinned[0].y)
+})
+test('pitch rows fit single pitches, accidentals and the full MIDI range', () => {
+  for (const pitches of [
+    [61],
+    [58, 59, 60, 62],
+    Array.from({ length: 128 }, (_, i) => i),
+  ]) {
+    const { lanes, height } = timeline(
+      pitches.map((pitch) => ({ pitch, onset: 0 })),
+      [],
+      400
+    )
+    assert.equal(lanes.size, pitches.length)
+    let prev = height + 10
+    for (const pitch of pitches) {
+      const y = lanes.get(pitch)
+      assert.ok(y >= 10 && y <= height - 10 && prev - y >= 20)
+      prev = y
+    }
+  }
 })

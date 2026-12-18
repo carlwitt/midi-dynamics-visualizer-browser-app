@@ -9,7 +9,7 @@ On a Mac, you can also [connect via Audio MIDI Setup](https://support.apple.com/
 
 ## Practice modes
 
-On the keyboard and velocity chart, the color scale runs from honey at velocity 10 through terracotta at 55 to burgundy at 100. Softer and louder strikes use the end colors. The numbers, bar heights and spread still use the full MIDI range.
+In Note velocity mode, the color scale runs from honey at velocity 10 through terracotta at 55 to burgundy at 100. Softer and louder strikes use the end colors. The numbers, bar heights and spread still use the full MIDI range.
 
 **Note velocity** shows how hard you struck each sounding key. Spread is the difference between the strongest and weakest sounding notes. Stripes mark released keys still sounding under sustain. MIDI data stays in the browser.
 
@@ -19,20 +19,18 @@ Notes within 160 ms of the first strike form a chord. Repeating a key on the sam
 
 Timing uses Web MIDI event timestamps or the keyboard’s embedded Bluetooth LE MIDI timestamps. Keyboard scanning, transport and timestamp resolution can affect the measurements.
 
-**Piano roll** shows the last six seconds of playing. Higher pitches appear higher up. A straight line runs from key press to release, with a dashed extension for pedal sustain. Thicker lines indicate higher velocities using the same 10–100 range as the velocity colors. Toggle **Show velocities** to hide or reveal the exact numbers. Hover over a note for its pitch, velocity and MIDI channel.
+**Piano roll** shows the last six seconds of playing. Every dot marks a key press. Higher pitches appear higher up. A trill draws a zigzag. A heavier orange segment joins consecutive strikes of the same pitch. The line breaks at simultaneous chords, channel changes and gaps over half a second. Turn off **Show holds** to hide key durations and dashed pedal extensions.
 
-**Pause roll** freezes the displayed passage while MIDI input continues. **Resume live** jumps to the latest six seconds. Switching modes retains recent notes. Reset clears the three live views.
+**Pause roll** freezes the displayed passage while MIDI input continues. On narrow screens, scroll horizontally while paused to review the full six seconds. **Resume live** returns to the latest notes. Switching modes retains recent notes. Reset clears the three live views.
 
 ## [Ornament microscope](https://carlwitt.github.io/midi-dynamics-visualizer-browser-app/#ornament)
 
 Choose the microscope and play the ornament on its own. Every MIDI note-on with positive velocity counts, including accompaniment. Releases and pedal events are ignored. A pause of 1.5 seconds between attacks holds the result for review. The next strike starts a new take. A continuous run splits after 256 attacks.
 
-- Each point is a note start. Time in milliseconds runs left to right. Velocity increases upward. The point label is the pitch. Narrower horizontal spacing shows acceleration.
+- Each dot marks the start of a note. Pitches have their own labeled rows, highest first. Time in milliseconds runs left to right. Narrower spacing shows acceleration.
+- A clean two-note trill zigzags between rows. A flat, heavier line connects consecutive strikes of the same pitch. A ring marks a repeat that could indicate a missed note in an alternating pattern. Hover over the ring for the possible missing pitch.
 - Use the left and right arrows to browse older and newer takes after capture. The keyboard’s left and right arrows do the same.
-- Select a point or its label to see velocity, onset and the preceding gap. When the chart has focus, use the up and down arrow keys to step through individual notes.
-- The selected note’s **Local trend** is the average of its gap and the two neighboring gaps with weights 1, 2, 1. It appears when both neighbors exist.
-- **Pin take** overlays the reference as a dashed line with hollow markers. Both takes begin at 0 ms and share one velocity scale. No time stretching is applied.
-- A repeated pitch in an alternating pattern with a gap 1.6 to 2.6 times the median nearby gap can indicate a missing attack. A ring marks it for inspection. This is a clue only. MIDI cannot establish whether a key failed to register or what you intended.
+- **Pin take** overlays a dashed reference with hollow markers. Both takes begin at 0 ms and share the same pitch rows and time scale.
 - The latest take, ten previous takes and any older pin stay in memory until you clear them or reload the page. Other practice modes do not add takes.
 
 ## Development
@@ -44,7 +42,7 @@ Run `python3 -m http.server 8765 --bind 127.0.0.1` from the repository root and 
 - `ble-midi.mjs` connects to the Bluetooth LE MIDI service and decodes MIDI notifications.
 - `notes.mjs` tracks notes and pedal state per channel.
 - `palette.mjs` defines the shared velocity colors.
-- `roll.js` handles scrolling, labels and pause. `roll-mark.mjs` calculates visible duration, sustain and thickness.
+- `roll.js` handles scrolling, labels and pause. `roll-mark.mjs` calculates visible starts, durations, sustain and connections.
 - `ornament.mjs` groups and analyzes attacks. `microscope.js` handles recording, take selection and chart interaction.
 - `view.js` renders the chart, keyboard, and browser diagnostics.
 

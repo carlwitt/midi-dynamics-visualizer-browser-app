@@ -42,44 +42,33 @@ export function possibleOmissions(notes) {
   return hints
 }
 
-// A centered, weighted average suppresses long–short alternation. Endpoints
-// are omitted so the overlay never extrapolates beyond the measured gaps.
-export function localTrend(notes) {
-  return notes.map((n, i) =>
-    i >= 2 && i + 1 < notes.length
-      ? (notes[i - 1].gap + 2 * n.gap + notes[i + 1].gap) / 4
-      : null
-  )
-}
-
-// The reference and current take share a physical scale and time origin.
-// Use at least 40 velocity units so small fluctuations stay in proportion.
-export function velocityScale(current, reference) {
-  const values = [...current, ...reference].map((n) => n.velocity)
-  if (!values.length) return [0, 100]
-  const low = Math.max(0, 10 * Math.floor((Math.min(...values) - 5) / 10))
-  const high = Math.min(130, 10 * Math.ceil((Math.max(...values) + 5) / 10))
-  if (high - low >= 40) return [low, high]
-  const start = Math.min(90, Math.max(0, low - 10))
-  return [start, start + 40]
-}
-
+// Give each played pitch one row, shared with the pinned take. Keep time
+// proportional, including rests, acceleration and simultaneous attacks.
 export function timeline(notes, reference, width) {
   const duration = Math.max(
     notes.at(-1)?.onset ?? 0,
     reference.at(-1)?.onset ?? 0,
     200
   )
-  const [low, high] = velocityScale(notes, reference)
-  const x = (ms) => 20 + (ms / duration) * (width - 40)
-  const y = (value) => 262 - ((value - low) / (high - low)) * 226
+  const pitches = [
+    ...new Set([...notes, ...reference].map((n) => n.pitch)),
+  ].sort((a, b) => b - a)
+  const rows = Math.max(1, pitches.length)
+  const height = Math.max(190, Math.min(280, rows * 76), rows * 20)
+  const spacing = Math.min(96, height / rows)
+  const lanes = new Map(
+    pitches.map((pitch, i) => [
+      pitch,
+      height / 2 + (i - (rows - 1) / 2) * spacing,
+    ])
+  )
+  const x = (ms) => 24 + (ms / duration) * (width - 48)
   const toPoints = (take) =>
-    take.map((n) => ({ x: x(n.onset), y: y(n.velocity) }))
+    take.map((n) => ({ x: x(n.onset), y: lanes.get(n.pitch) }))
   return {
     x,
-    y,
-    low,
-    high,
+    lanes,
+    height,
     duration,
     points: toPoints(notes),
     pinned: toPoints(reference),
@@ -91,7 +80,6 @@ export class OrnamentSession {
   pinned = null
   selected = null
   recording = false
-  index = 0
   serial = 0
 
   receive([status, pitch, velocity], time = performance.now()) {
@@ -111,10 +99,8 @@ export class OrnamentSession {
       this.recording = true
     }
     const notes = this.selected.notes
-    this.index = notes.length
     notes.push({
       pitch,
-      velocity,
       channel: status & 15,
       time,
       onset: notes.length ? time - notes[0].time : 0,
@@ -128,7 +114,6 @@ export class OrnamentSession {
     this.recording = false
     const take = this.selected
     take.hints = possibleOmissions(take.notes)
-    this.index = take.hints[0]?.index ?? take.notes.length - 1
   }
 
   get choices() {
@@ -144,7 +129,6 @@ export class OrnamentSession {
     const take = this.choices.find((t) => t.id === id)
     if (!take) return
     this.selected = take
-    this.index = take.hints[0]?.index ?? take.notes.length - 1
   }
 
   togglePin() {

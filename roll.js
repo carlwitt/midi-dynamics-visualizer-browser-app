@@ -1,4 +1,4 @@
-import { rollMark } from './roll-mark.mjs?v=fea5a314d354'
+import { rollMark, connects } from './roll-mark.mjs?v=7c5519eb21c9'
 import { ROLL_MS } from './notes.mjs?v=539c902f28db'
 
 const $ = (id) => document.getElementById(id)
@@ -9,7 +9,7 @@ function rangeFor(notes, previous) {
   const pitches = notes.map((n) => n.pitch)
   const bottom = notes.length ? Math.min(...pitches) : 60
   const top = notes.length ? Math.max(...pitches) : 72
-  const rows = Math.max(19, Math.min(128, top - bottom + 3))
+  const rows = Math.max(7, Math.min(128, top - bottom + 3))
   if (
     previous &&
     previous.rows === rows &&
@@ -30,11 +30,20 @@ export class PianoRoll {
 
   constructor(name) {
     this.name = name
+    // Hide partial time labels at either edge of a scrolled roll.
+    const ticks = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries)
+          entry.target.style.opacity = entry.intersectionRatio < 0.98 ? 0 : 1
+      },
+      { root: $('rollWindow'), threshold: 0.98 }
+    )
     for (let ms = 0; ms <= ROLL_MS; ms += 1000) {
       const label = document.createElement('span')
       label.style.right = percent(ms)
       label.textContent = ms ? '−' + ms / 1000 + 's' : 'Now'
       $('rollAxis').append(label)
+      ticks.observe(label)
     }
     const resize = new ResizeObserver(() => {
       if (!this.state) return
@@ -43,6 +52,7 @@ export class PianoRoll {
       else this.schedule()
     })
     resize.observe($('rollBars'))
+    resize.observe($('rollWindow'))
     $('pauseRoll').onclick = () => this.setPaused(!this.paused)
   }
 
@@ -71,6 +81,8 @@ export class PianoRoll {
       this.frame = 0
       this.bars.clear()
       $('rollBars').replaceChildren()
+      $('rollLinks').removeAttribute('d')
+      $('rollRepeats').removeAttribute('d')
       this.range = null
       this.state = state
       this.setPaused(false)
@@ -109,7 +121,20 @@ export class PianoRoll {
     const area = $('rollBars')
     const width = area.clientWidth
     if (range !== this.range) {
-      $('rollBody').style.minHeight = Math.min(620, range.rows * 16) + 'px'
+      $('rollPlot').style.setProperty(
+        '--roll-height',
+        Math.min(620, range.rows * 16) + 'px'
+      )
+    }
+    // Keep fast passages readable on narrow screens. Pausing brings the
+    // last attack into view and allows scrolling through the full six seconds.
+    const viewport = $('rollWindow')
+    if (viewport.clientWidth < width) {
+      const last = notes.at(-1)
+      const focus =
+        this.paused && last ? ((last.start - now) * width) / ROLL_MS : 0
+      viewport.scrollLeft =
+        width - viewport.clientWidth + Math.min(0, focus + 20)
     }
     const height = area.clientHeight
     if (range !== this.range || height !== this.height) {
@@ -124,48 +149,39 @@ export class PianoRoll {
         this.bars.delete(note)
       }
     }
-    // Latest label wins if fast repeats would overlap.
-    const nextLabel = new Map()
-    for (let index = notes.length - 1; index >= 0; index--) {
-      const note = notes[index]
+    let links = ''
+    let repeats = ''
+    let previous
+    notes.forEach((note, i) => {
       const key = note.original ?? note
       let bar = this.bars.get(key)
       if (!bar) {
         bar = document.createElement('div')
         bar.className = 'rollNote'
-        bar.title =
-          this.name(note.pitch) +
-          ' · Velocity ' +
-          note.value +
-          ' · Channel ' +
-          (note.channel + 1)
-        const label = document.createElement('span')
-        label.textContent = note.value
-        bar.append(label)
-        area.prepend(bar)
+        bar.title = this.name(note.pitch)
+        bar.append(document.createElement('span'))
+        area.append(bar)
         this.bars.set(key, bar)
       }
-      const { end, duration, keyFraction, thickness } = rollMark(note, now)
+      const { start, duration, keyFraction, onset } = rollMark(note, now)
+      const x = (width * (start - cutoff)) / ROLL_MS
+      const y = (height * (range.high - note.pitch + 0.5)) / range.rows
       bar.style.setProperty('--key-end', keyFraction * 100 + '%')
-      bar.style.setProperty('--thickness', thickness * 100 + '%')
-      bar.style.top = (100 * (range.high - note.pitch)) / range.rows + '%'
-      bar.style.height = 100 / range.rows + '%'
-      bar.style.right = percent(now - end)
+      bar.style.top = y + 'px'
+      bar.style.left = x + 'px'
       bar.style.width = percent(duration)
-      const x = (width * (end - cutoff)) / ROLL_MS
-      const label = bar.firstChild
-      label.hidden =
-        height / range.rows < 13 ||
-        x < 26 ||
-        x + 28 > (nextLabel.get(note.pitch) ?? Infinity)
-      label.classList.toggle('outside', (width * duration) / ROLL_MS < 28)
-      label.classList.toggle(
-        'inverted',
-        (width * duration) / ROLL_MS >= 28 &&
-          (height / range.rows) * thickness >= 12 &&
-          keyFraction === 1
-      )
-      if (!label.hidden) nextLabel.set(note.pitch, x)
-    }
+      bar.firstChild.hidden = !onset
+      const connected = onset && previous && connects(notes, i)
+      const repeat = connected && previous.y === y
+      bar.classList.toggle('repeat', !!repeat)
+      if (connected) {
+        const segment = `M${previous.x} ${previous.y}L${x} ${y}`
+        if (repeat) repeats += segment
+        else links += segment
+      }
+      previous = onset ? { x, y } : null
+    })
+    $('rollLinks').setAttribute('d', links)
+    $('rollRepeats').setAttribute('d', repeats)
   }
 }

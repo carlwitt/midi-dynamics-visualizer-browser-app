@@ -3,7 +3,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Keyweight · MIDI piano practice</title>
-  <link rel="stylesheet" href="./style.css?v=5b809af3c02e" />
+  <link rel="stylesheet" href="./style.css?v=230efb77dc15" />
   <header>
     <strong>
       <svg
@@ -103,19 +103,24 @@
       </div>
       <div id="rollPlot" hidden>
         <div class="rollTools">
-          <label class="showValues"
-            ><input type="checkbox" id="showValues" checked /> Show
-            velocities</label
+          <label class="showHolds"
+            ><input type="checkbox" id="showHolds" checked /> Show holds</label
           >
           <button id="pauseRoll" aria-pressed="false">Pause roll</button>
         </div>
         <div class="record">
-          <div id="rollAxis"></div>
-          <div id="rollBody">
-            <div id="rollRows"></div>
-            <div id="rollBars"></div>
-            <div id="rollEmpty">Play a few notes to see them here.</div>
+          <div id="rollRows"></div>
+          <div id="rollWindow">
+            <div id="rollAxis"></div>
+            <div id="rollBody">
+              <div id="rollBars"></div>
+              <svg id="rollTrace" aria-hidden="true">
+                <path id="rollLinks"></path>
+                <path id="rollRepeats"></path>
+              </svg>
+            </div>
           </div>
+          <div id="rollEmpty">Play a few notes to see them here.</div>
         </div>
       </div>
       <div id="ornamentPlot" hidden>
@@ -148,13 +153,13 @@
         </div>
         <div id="takeReview" hidden>
           <div class="traceHeading">
-            <span>Velocity</span>
+            <span>Pitch</span>
             <span id="reference" hidden></span>
           </div>
           <div class="timelineFrame">
             <svg
-              id="velocityTicks"
-              width="31"
+              id="pitchTicks"
+              width="44"
               height="312"
               aria-hidden="true"
             ></svg>
@@ -162,16 +167,12 @@
               id="attackScroll"
               tabindex="0"
               role="group"
-              aria-label="Left and right switch takes. Up and down select attacks."
+              aria-label="Pitch over time. Left and right switch takes."
             >
               <div id="attackArea">
                 <svg id="attackGraph" height="312" role="img"></svg>
               </div>
             </div>
-          </div>
-          <div id="omissions"></div>
-          <div class="inspector">
-            <output id="attackDetail"></output>
           </div>
         </div>
         <div class="takeFoot">
@@ -181,7 +182,7 @@
       </div>
       <div class="stats" id="liveStats">
         <span>Notes <b id="count">0</b></span>
-        <span
+        <span id="spreadStat"
           ><span id="spreadLabel">Velocity spread</span>
           <b id="spread">—</b></span
         >
@@ -196,5 +197,5 @@
       Bars show how hard you struck each key, from 1 to 127.
     </footer>
   </main>
-  <script type="module" src="./app.js?v=ce4b68585e3f"></script>
+  <script type="module" src="./app.js?v=20aac33057c4"></script>
 </html>

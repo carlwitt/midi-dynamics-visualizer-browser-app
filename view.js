@@ -1,5 +1,5 @@
 import { velocityColor } from './palette.mjs?v=eb040094f016'
-import { PianoRoll } from './roll.js?v=96396ac27149'
+import { PianoRoll } from './roll.js?v=5392e370571d'
 import { CHORD_WINDOW_MS } from './notes.mjs?v=539c902f28db'
 export const $ = (id) => document.getElementById(id)
 export const name = (pitch) =>
@@ -67,14 +67,15 @@ export function renderNotes(state, connected, mode) {
   $('pedal').classList.toggle('on', !!state.sustain.size)
   roll.update(mode === 'roll' ? state : null)
   if (mode === 'timing') renderTiming(state.chord)
-  else {
+  else if (mode === 'roll') $('count').textContent = notes.length
+  else if (mode === 'velocity') {
     const velocities = notes.map((n) => n.value)
     $('count').textContent = notes.length
     $('spread').textContent =
       notes.length > 1 ? Math.max(...velocities) - Math.min(...velocities) : '—'
-    if (mode === 'velocity') renderVelocity(notes, connected)
+    renderVelocity(notes, connected)
   }
-  renderKeyboard(notes)
+  renderKeyboard(notes, mode !== 'roll' && mode !== 'ornament')
 }
 
 function renderVelocity(notes, connected) {
@@ -96,7 +97,7 @@ function renderVelocity(notes, connected) {
     : '<b>Ready to play?</b><p>Connect a MIDI keyboard.</p>'
 }
 
-function renderKeyboard(notes) {
+function renderKeyboard(notes, showVelocity) {
   const keys = $('keyboard')
   const low = Math.min(48, ...notes.map((n) => 12 * Math.floor(n.pitch / 12)))
   const high = Math.min(
@@ -133,7 +134,9 @@ function renderKeyboard(notes) {
   for (const key of keys.children) {
     const matching = notes.filter((n) => n.pitch === Number(key.dataset.note))
     if (matching.length) {
-      const color = velocityColor(Math.max(...matching.map((n) => n.value)))
+      const color = showVelocity
+        ? velocityColor(Math.max(...matching.map((n) => n.value)))
+        : { fill: 'var(--accent)', ink: 'var(--surface)' }
       key.style.setProperty('--key-fill', color.fill)
       key.style.setProperty('--key-ink', color.ink)
     }

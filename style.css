@@ -464,7 +464,7 @@ footer {
   padding: 16px 0 20px;
 }
 .rollTools,
-.showValues {
+.showHolds {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -473,12 +473,12 @@ footer {
   justify-content: space-between;
   margin-bottom: 12px;
 }
-.showValues {
+.showHolds {
   font-size: 13px;
   color: var(--muted);
   cursor: pointer;
 }
-#showValues {
+#showHolds {
   accent-color: var(--accent);
   width: 15px;
   height: 15px;
@@ -492,14 +492,24 @@ footer {
   background: #181715;
   color: #fff9ee;
   border-radius: 8px;
-  padding: 15px 28px 14px 12px;
+  padding: 15px 12px 14px;
+  position: relative;
+}
+#rollWindow {
+  margin-left: var(--rail);
+  overflow: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: #92897c #181715;
+}
+#rollPlot:has(#pauseRoll[aria-pressed='true']) #rollWindow {
+  overflow-x: auto;
 }
 #rollAxis,
 #rollBody {
   position: relative;
+  min-width: 680px;
 }
 #rollAxis {
-  margin-left: var(--rail);
   height: 24px;
   color: #bdb7ad;
   font-size: 11px;
@@ -510,18 +520,27 @@ footer {
 }
 #rollAxis span:first-child {
   color: #fff9ee;
+  transform: none;
+}
+#rollAxis span:last-child {
+  transform: translateX(100%);
+}
+#rollBody,
+#rollRows {
+  height: clamp(304px, 38vh, 510px);
+  min-height: var(--roll-height, 0px);
 }
 #rollBody {
-  height: clamp(304px, 38vh, 510px);
   margin-top: 8px;
 }
-#rollRows,
 #rollBars,
 #rollEmpty {
   position: absolute;
   inset: 0;
 }
 #rollRows {
+  position: absolute;
+  inset: 47px 12px auto;
   display: flex;
   flex-direction: column;
 }
@@ -545,56 +564,62 @@ footer {
   border-top: 1px solid #fff9ee14;
 }
 #rollBars {
-  left: var(--rail);
   overflow: hidden;
+}
+#rollTrace {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: #eab995;
+  stroke-width: 1.6;
+  pointer-events: none;
+}
+#rollRepeats {
+  stroke: #ff955d;
+  stroke-width: 3.5;
 }
 .rollNote {
   position: absolute;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  min-width: 1px;
 }
 .rollNote::before,
 .rollNote::after {
   content: '';
   position: absolute;
-  height: var(--thickness);
-  min-height: 1px;
+  top: -1.5px;
+  height: 3px;
+  border-radius: 2px;
 }
 .rollNote::before {
   left: 0;
   width: var(--key-end);
-  background: #fff9ee;
+  background: #92897c;
 }
 .rollNote::after {
   left: var(--key-end);
   right: 0;
   background: repeating-linear-gradient(
     90deg,
-    #d9cebf 0 3px,
+    #92897c 0 3px,
     transparent 3px 6px
   );
 }
 .rollNote span {
   position: absolute;
   z-index: 1;
-  right: 2px;
-  padding: 0 2px;
-  color: #fff9ee;
-  background: #181715;
-  font-size: 11px;
-  line-height: 1;
-  font-weight: 600;
+  width: clamp(6px, 1vw, 9px);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: #fff9ee;
+  box-shadow: 0 0 0 1px #181715;
 }
-.rollNote span.outside {
-  right: calc(100% + 1px);
+.rollNote.repeat span {
+  background: #ff955d;
 }
-.rollNote span.inverted {
-  background: transparent;
-  color: #181715;
-}
-#rollPlot:has(#showValues:not(:checked)) .rollNote span {
+#rollPlot:has(#showHolds:not(:checked)) .rollNote::before,
+#rollPlot:has(#showHolds:not(:checked)) .rollNote::after {
   display: none;
 }
 #rollEmpty {
@@ -616,12 +641,6 @@ footer {
   }
   #rollPlot {
     --rail: 34px;
-  }
-  #rollAxis span:nth-child(even) {
-    display: none;
-  }
-  .record {
-    padding-inline: 8px 24px;
   }
   #pauseRoll {
     font-size: 12px;
@@ -689,8 +708,6 @@ footer {
 .takeActions,
 .takeInfo,
 .traceHeading,
-.inspector,
-#attackDetail,
 .stepButtons,
 .takeFoot {
   display: flex;
@@ -700,7 +717,6 @@ footer {
 }
 .takeTools,
 .traceHeading,
-.inspector,
 .takeFoot {
   justify-content: space-between;
 }
@@ -716,10 +732,8 @@ footer {
   color: var(--sage);
   font-weight: 600;
 }
-#velocityTicks,
 .traceHeading,
-#takeHelp,
-#attackDetail {
+#takeHelp {
   color: var(--muted);
 }
 #ornamentEmpty {
@@ -745,9 +759,13 @@ footer {
 }
 .timelineFrame {
   display: grid;
-  grid-template-columns: 31px minmax(0, 1fr);
+  grid-template-columns: 44px minmax(0, 1fr);
 }
-#velocityTicks,
+#pitchTicks {
+  fill: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+}
 .timeTick {
   fill: var(--muted);
   font-size: 11px;
@@ -759,7 +777,6 @@ footer {
 #attackGraph {
   display: block;
   width: 100%;
-  cursor: crosshair;
   font-size: 13px;
   fill: var(--ink);
 }
@@ -771,34 +788,21 @@ footer {
 }
 #attackGraph .actualLine {
   stroke: var(--accent);
-  stroke-opacity: 0.55;
-  stroke-width: 1.5;
+  stroke-opacity: 0.78;
 }
 #attackGraph .pinnedLine {
   stroke: var(--sage);
   stroke-dasharray: 5 5;
   stroke-width: 1.3;
 }
-.pitchLabel {
-  cursor: pointer;
+#attackGraph .attack {
+  fill: var(--accent);
+  stroke: var(--surface);
+  stroke-width: 1.2;
 }
-#omissions button {
-  margin: 8px 0 0;
-  color: var(--accent);
-  border: 0;
-  background: #f6eee1;
-  text-align: left;
-}
-.inspector {
-  border-top: 1px solid var(--line);
-  margin-top: 12px;
-  padding: 12px 0;
-}
-#attackDetail {
-  gap: 8px 22px;
-}
-#attackDetail b {
-  color: var(--ink);
+#attackGraph .repeat {
+  stroke: var(--accent);
+  stroke-width: 4;
 }
 .stepButtons {
   flex-wrap: nowrap;
@@ -852,8 +856,5 @@ footer {
   }
   #ornamentPlot select {
     max-width: 39vw;
-  }
-  #attackDetail {
-    gap: 6px 12px;
   }
 }

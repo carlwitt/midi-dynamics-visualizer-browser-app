@@ -1,4 +1,4 @@
-import { Microscope } from './microscope.js?v=21259c368f98'
+import { Microscope } from './microscope.js?v=b69669b3e8d2'
 import { MIDI_SERVICE, openBluetoothMidi } from './ble-midi.mjs?v=cf674228490a'
 import { Notes } from './notes.mjs?v=539c902f28db'
 import {
@@ -7,16 +7,16 @@ import {
   renderNotes,
   status,
   checkSupport,
-} from './view.js?v=8e2db0717021'
+} from './view.js?v=e927bfbae6b2'
 const microscope = new Microscope(name)
 const hints = {
   ornament:
-    'Closer spacing means faster playing. Higher points mean harder strikes. Select a point to inspect it.',
+    'A trill zigzags between two pitches. A flat segment marks a repeat. Closer dots mean faster playing.',
   velocity:
     'Bar height shows velocity from 1 to 127. Stripes mark notes held by the pedal.',
   timing:
     'Each dot shows when a note started. A vertical line of dots means the notes landed together.',
-  roll: 'Thicker lines mean harder strikes. Dashes show pedal sustain after key release.',
+  roll: 'Dots mark note starts. A flat orange line joins repeated notes. Dashes show pedal sustain.',
 }
 let mode
 function setMode(selected) {
@@ -28,6 +28,7 @@ function setMode(selected) {
   }
   $('spreadLabel').textContent =
     mode === 'timing' ? 'Chord window' : 'Velocity spread'
+  $('spreadStat').hidden = mode === 'roll'
   $('liveStats').hidden = mode === 'ornament'
   if (mode === 'ornament') microscope.draw()
   $('hint').textContent = hints[mode]

@@ -3,7 +3,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Keyweight · MIDI piano practice</title>
-  <link rel="stylesheet" href="./style.css?v=c15fc1324bdf" />
+  <link rel="stylesheet" href="./style.css?v=27686453d092" />
   <header>
     <strong>
       <svg
@@ -175,7 +175,36 @@
               </div>
               <span id="hiddenNotes"></span>
             </div>
-            <span id="reference" hidden></span>
+            <div
+              class="timingControl"
+              role="group"
+              aria-label="Timing sensitivity"
+            >
+              <span>Timing</span>
+              <div id="timingScale">
+                <button data-gain="1" title="Show true elapsed time">
+                  Real time
+                </button>
+                <button
+                  data-gain="3"
+                  title="Magnify small timing changes threefold"
+                >
+                  3×
+                </button>
+                <button
+                  data-gain="6"
+                  title="Magnify small timing changes sixfold"
+                >
+                  6×
+                </button>
+                <button
+                  data-gain="12"
+                  title="Magnify small timing changes twelvefold"
+                >
+                  12×
+                </button>
+              </div>
+            </div>
           </div>
           <div class="timelineFrame">
             <svg
@@ -197,6 +226,7 @@
           </div>
         </div>
         <div class="takeFoot">
+          <span id="reference" hidden></span>
           <span id="takeHelp">Only note starts are measured.</span>
           <button id="clearTakes">Clear takes</button>
         </div>
@@ -218,5 +248,5 @@
       Bars show how hard you struck each key, from 1 to 127.
     </footer>
   </main>
-  <script type="module" src="./app.js?v=61f63d2d560f"></script>
+  <script type="module" src="./app.js?v=970f03916956"></script>
 </html>

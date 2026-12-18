@@ -5,11 +5,26 @@ import {
   pitchWindow,
   pitchTraces,
   traceHints,
-} from './ornament.mjs?v=7e01df9c7738'
+} from './ornament.mjs?v=fe9084badc1c'
 const $ = (id) => document.getElementById(id)
+
+// Use one dot size across the chart so it never implies velocity.
+// Adapt to closely spaced strikes on the same row, ignoring outliers.
+function markerRadius(points) {
+  const last = new Map()
+  const spacing = []
+  for (const { x, y } of points) {
+    if (last.has(y) && x > last.get(y)) spacing.push(x - last.get(y))
+    last.set(y, x)
+  }
+  if (!spacing.length) return 5
+  spacing.sort((a, b) => a - b)
+  return Math.max(3, Math.min(5, spacing[Math.floor(spacing.length / 10)] / 3))
+}
 
 export class Microscope {
   session = new OrnamentSession()
+  gain = 6
   constructor(name) {
     this.name = name
     $('takes').onchange = () => {
@@ -24,6 +39,12 @@ export class Microscope {
       clearTimeout(this.timer)
       this.session = new OrnamentSession()
       this.draw()
+    }
+    for (const button of $('timingScale').children) {
+      button.onclick = () => {
+        this.gain = Number(button.dataset.gain)
+        this.draw()
+      }
     }
     for (const button of $('focusModes').children) {
       button.onclick = () => {
@@ -104,6 +125,7 @@ export class Microscope {
     $('clearTakes').disabled = !take
     $('takeActions').hidden = !take
     if (!take) {
+      $('reference').hidden = true
       $('takeHelp').textContent = 'Auto focuses on the busiest pitch range.'
       $('attackGraph').replaceChildren()
       $('takes').replaceChildren()
@@ -126,11 +148,15 @@ export class Microscope {
     $('pinTake').setAttribute('aria-pressed', String(pinned === take))
     $('reference').hidden = !comparing
     $('reference').textContent = comparing ? 'Take ' + pinned.id : ''
-    $('takeHelp').textContent = comparing
-      ? 'Both takes start at 0 ms.'
-      : pinned
-      ? 'Play again to compare with this take.'
-      : 'Pin a take to compare with your next attempt.'
+    for (const button of $('timingScale').children)
+      button.setAttribute(
+        'aria-pressed',
+        String(Number(button.dataset.gain) === this.gain)
+      )
+    $('takeHelp').textContent =
+      this.gain === 1
+        ? 'Spacing follows elapsed time.'
+        : 'Spacing magnifies timing changes. Labels show elapsed time in ms.'
     const reference = comparing ? pinned.notes : []
     const previous = recording && take === this.lastTake ? this.liveRange : null
     const view = pitchWindow(notes, reference, take.focus, previous)
@@ -168,7 +194,7 @@ export class Microscope {
   chart({ notes, reference, split }, allNotes, allReference) {
     const scroll = $('attackScroll')
     const svg = $('attackGraph')
-    // Pitch zoom never stretches time or moves the horizontal scroll position.
+    // Keep the full take in view when changing pitch or timing focus.
     const count = Math.max(allNotes.length, allReference.length)
     const fullDuration = Math.max(
       allNotes.at(-1).onset,
@@ -180,7 +206,8 @@ export class Microscope {
       notes,
       reference,
       width,
-      fullDuration
+      fullDuration,
+      { gain: this.gain, split }
     )
     svg.setAttribute('height', height + 38)
     $('pitchTicks').setAttribute('height', height + 38)
@@ -195,9 +222,12 @@ export class Microscope {
     $('pitchTicks').innerHTML = ticks
     const step =
       [10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000, 10000].find(
-        (d) => x(d) - x(0) >= 70
+        (d) => (d / duration) * (width - 48) >= 65
       ) ?? 20000
+    let previousTick = -Infinity
     for (let t = 0; t <= duration; t += step) {
+      if (x(t) - previousTick < 48) continue
+      previousTick = x(t)
       html += `<path d="M${x(t)} ${height}v5" stroke="var(--muted)"/>
         <text class="timeTick" x="${x(t)}" y="${
         height + 22
@@ -209,13 +239,16 @@ export class Microscope {
             .map((p) => p.x + ',' + p.y)
             .join(' ')}"/>`
         : ''
+    const radius = Math.min(markerRadius(points), markerRadius(pinned))
     for (const group of pitchTraces(reference, split))
       html += trace(
         group.map((i) => pinned[i]),
         'pinnedLine'
       )
     for (const p of pinned) {
-      html += `<circle cx="${p.x}" cy="${p.y}" r="7" stroke="var(--sage)" fill="var(--surface)"/>`
+      html += `<circle cx="${p.x}" cy="${p.y}" r="${
+        radius + 2
+      }" stroke="var(--sage)" fill="var(--surface)"/>`
     }
     const hints = []
     for (const group of pitchTraces(notes, split)) {
@@ -230,12 +263,12 @@ export class Microscope {
       if (!this.session.recording) hints.push(...traceHints(notes, group))
     }
     for (const p of points)
-      html += `<circle class="attack" cx="${p.x}" cy="${p.y}" r="5"/>`
+      html += `<circle class="attack" cx="${p.x}" cy="${p.y}" r="${radius}"/>`
     for (const hint of hints) {
       const p = points[hint.index]
-      html += `<circle cx="${p.x}" cy="${
-        p.y
-      }" r="9" stroke="var(--accent)" fill="transparent"><title>Possible missing ${this.name(
+      html += `<circle cx="${p.x}" cy="${p.y}" r="${
+        radius + 4
+      }" stroke="var(--accent)" fill="transparent"><title>Possible missing ${this.name(
         hint.pitch
       )}</title></circle>`
     }

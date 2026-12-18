@@ -749,6 +749,9 @@ footer {
   font-size: 13px;
   margin: 4px 0;
 }
+#reference {
+  color: var(--sage);
+}
 #reference::before {
   content: '';
   display: inline-block;
@@ -861,6 +864,8 @@ footer {
 
 .pitchFocus,
 .pitchBounds,
+.timingControl,
+#timingScale,
 #focusModes {
   display: flex;
   align-items: center;
@@ -869,25 +874,27 @@ footer {
   flex-wrap: wrap;
   gap: 8px 14px;
 }
+#timingScale,
 #focusModes {
   padding: 3px;
   background: var(--paper);
   border-radius: 9px;
 }
-#ornamentPlot #focusModes button {
+#ornamentPlot :is(#focusModes, #timingScale) button {
   padding: 6px 10px;
   border: 0;
   color: var(--muted);
   background: transparent;
   border-radius: 6px;
 }
-#ornamentPlot #focusModes button:hover {
+#ornamentPlot :is(#focusModes, #timingScale) button:hover {
   color: var(--accent);
 }
-#ornamentPlot #focusModes button[aria-pressed='true'] {
+#ornamentPlot :is(#focusModes, #timingScale) button[aria-pressed='true'] {
   color: var(--surface);
   background: var(--sage);
 }
+.timingControl,
 .pitchBounds {
   gap: 7px;
 }
@@ -899,7 +906,11 @@ footer {
   display: none;
 }
 @media (max-width: 480px) {
-  #ornamentPlot #focusModes button {
+  #reference:not([hidden]) + #takeHelp {
+    order: 1;
+    flex-basis: 100%;
+  }
+  #ornamentPlot :is(#focusModes, #timingScale) button {
     padding-inline: 8px;
   }
 }

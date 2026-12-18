@@ -145,9 +145,58 @@ export function possibleOmissions(notes) {
   return hints
 }
 
-// Give each played pitch one row, shared with the pinned take. Keep time
-// proportional, including rests, acceleration and simultaneous attacks.
-export function timeline(notes, reference, width, fullDuration = 0) {
+// Magnify changes in successive gaps, not absolute timestamps. A uniform
+// trill stays uniform. Use the busiest visible register as the clock so
+// intervening melody notes don't become tiny gaps in the trill.
+function timingScale(notes, split, gain) {
+  const identity = (ms) => ms
+  if (gain === 1) return identity
+  const groups = pitchTraces(notes, split)
+  const main = groups.sort((a, b) => b.length - a.length)[0] ?? []
+  const times = [...new Set(main.map((i) => notes[i].onset))]
+  if (times.length < 3) return identity
+
+  const gaps = times.slice(1).map((t, i) => t - times[i])
+  const sorted = [...gaps].sort((a, b) => a - b)
+  const mid = Math.floor(sorted.length / 2)
+  const median =
+    sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2
+  // Near the median, relative widths follow (gap / median) ** gain.
+  // Limit the extra stretch or compression to 3x so one rest can't
+  // overwhelm the rest of the passage at high sensitivity.
+  const limit = Math.log(3)
+  const offsets = [0]
+  for (const gap of gaps) {
+    const boost = (gain - 1) * Math.log(gap / median)
+    const length = gap * Math.exp(limit * Math.tanh(boost / limit))
+    offsets.push(offsets.at(-1) + length)
+  }
+
+  // Anchor both ends of the phrase. Interpolate other onsets, pins and
+  // real-time tick marks through the same map, including coincidences.
+  const first = times[0],
+    last = times.at(-1)
+  const factor = (last - first) / offsets.at(-1)
+  return (ms) => {
+    if (ms <= first || ms >= last) return ms
+    const right = times.findIndex((t) => t >= ms)
+    const left = right - 1
+    const fraction = (ms - times[left]) / gaps[left]
+    return (
+      first +
+      factor * (offsets[left] + fraction * (offsets[right] - offsets[left]))
+    )
+  }
+}
+
+// Give each played pitch one row, shared with the pinned take.
+export function timeline(
+  notes,
+  reference,
+  width,
+  fullDuration = 0,
+  { gain = 1, split = null } = {}
+) {
   const duration = Math.max(
     fullDuration,
     notes.at(-1)?.onset ?? 0,
@@ -166,7 +215,8 @@ export function timeline(notes, reference, width, fullDuration = 0) {
       height / 2 + (i - (rows - 1) / 2) * spacing,
     ])
   )
-  const x = (ms) => 24 + (ms / duration) * (width - 48)
+  const scale = timingScale(notes, split, gain)
+  const x = (ms) => 24 + (scale(ms) / duration) * (width - 48)
   const toPoints = (take) =>
     take.map((n) => ({ x: x(n.onset), y: lanes.get(n.pitch) }))
   return {

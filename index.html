@@ -3,7 +3,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Keyweight · MIDI piano practice</title>
-  <link rel="stylesheet" href="./style.css?v=8e8afc2831da" />
+  <link rel="stylesheet" href="./style.css?v=5b809af3c02e" />
   <header>
     <strong>
       <svg
@@ -123,14 +123,28 @@
           <div class="takeInfo">
             <span id="captureStatus" role="status">Ready</span>
           </div>
-          <div class="takeActions">
-            <select id="takes" aria-label="Review take"></select>
+          <div id="takeActions" class="takeActions" hidden>
+            <div class="stepButtons">
+              <button
+                id="previousTake"
+                aria-label="Previous take"
+                title="Previous take"
+              >
+                ←
+              </button>
+              <select id="takes" aria-label="Review take"></select>
+              <button id="nextTake" aria-label="Next take" title="Next take">
+                →
+              </button>
+            </div>
             <button id="pinTake">Pin take</button>
           </div>
         </div>
         <div id="ornamentEmpty">
           <b>Play the ornament on its own</b>
-          <p>Pause for 400 ms to hold the result. Play again for a new take.</p>
+          <p>
+            Pause for 1.5 seconds to hold the result. Play again for a new take.
+          </p>
         </div>
         <div id="takeReview" hidden>
           <div class="traceHeading">
@@ -148,7 +162,7 @@
               id="attackScroll"
               tabindex="0"
               role="group"
-              aria-label="Select an attack with the left and right arrow keys"
+              aria-label="Left and right switch takes. Up and down select attacks."
             >
               <div id="attackArea">
                 <svg id="attackGraph" height="312" role="img"></svg>
@@ -158,12 +172,6 @@
           <div id="omissions"></div>
           <div class="inspector">
             <output id="attackDetail"></output>
-            <div class="stepButtons">
-              <button id="previousAttack" aria-label="Previous attack">
-                ←
-              </button>
-              <button id="nextAttack" aria-label="Next attack">→</button>
-            </div>
           </div>
         </div>
         <div class="takeFoot">
@@ -188,5 +196,5 @@
       Bars show how hard you struck each key, from 1 to 127.
     </footer>
   </main>
-  <script type="module" src="./app.js?v=e59bdf1fc8cc"></script>
+  <script type="module" src="./app.js?v=ce4b68585e3f"></script>
 </html>

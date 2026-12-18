@@ -32,16 +32,16 @@ test('only attacks affect timing, including simultaneous and fractional timestam
     ]
   )
 })
-test('400 ms gap splits even when timer callbacks are delayed', () => {
+test('1.5 second gap splits even when timer callbacks are delayed', () => {
   const s = new OrnamentSession()
   s.receive([144, 60, 77], 10)
-  s.receive([144, 62, 60], 409)
-  s.receive([144, 60, 40], 809)
+  s.receive([144, 62, 60], 1509)
+  s.receive([144, 60, 40], 3009)
   assert.equal(s.takes.length, 2)
   assert.equal(s.selected.notes[0].onset, 0)
-  assert.equal(s.takes[1].notes[1].gap, 399)
+  assert.equal(s.takes[1].notes[1].gap, 1499)
   s.finish()
-  s.receive([144, 60, 84], 810)
+  s.receive([144, 60, 84], 3010)
   assert.equal(s.takes.length, 3)
 })
 test('repeat plus a doubled local gap suggests a possible missing alternating attack', () => {

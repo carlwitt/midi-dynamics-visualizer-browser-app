@@ -3,7 +3,7 @@ import {
   SILENCE_MS,
   localTrend,
   timeline,
-} from './ornament.mjs?v=1044e82a6c2a'
+} from './ornament.mjs?v=c721df2d7831'
 import { velocityColor } from './palette.mjs?v=eb040094f016'
 
 const $ = (id) => document.getElementById(id)
@@ -26,8 +26,25 @@ export class Microscope {
       this.session = new OrnamentSession()
       this.draw()
     }
-    $('previousAttack').onclick = () => this.inspect(this.session.index - 1)
-    $('nextAttack').onclick = () => this.inspect(this.session.index + 1)
+    $('previousTake').onclick = () => this.browse(1)
+    $('nextTake').onclick = () => this.browse(-1)
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+      if (
+        $('ornamentPlot').hidden ||
+        !this.session.selected ||
+        e.defaultPrevented ||
+        e.altKey ||
+        e.ctrlKey ||
+        e.metaKey ||
+        e.shiftKey ||
+        e.target.isContentEditable ||
+        e.target.matches?.('input, textarea, select:not(#takes)')
+      )
+        return
+      e.preventDefault()
+      this.browse(e.key === 'ArrowLeft' ? 1 : -1)
+    })
     $('attackGraph').onclick = (e) => {
       const rect = e.currentTarget.getBoundingClientRect()
       const label = e.target.closest('[data-index]')
@@ -46,9 +63,9 @@ export class Microscope {
       this.inspect(nearest)
     }
     $('attackScroll').onkeydown = (e) => {
-      if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return
+      if (!['ArrowUp', 'ArrowDown'].includes(e.key)) return
       e.preventDefault()
-      this.inspect(this.session.index + (e.key === 'ArrowLeft' ? -1 : 1))
+      this.inspect(this.session.index + (e.key === 'ArrowUp' ? -1 : 1))
     }
     new ResizeObserver(() => {
       if (!$('ornamentPlot').hidden && this.session.selected) this.draw()
@@ -72,6 +89,14 @@ export class Microscope {
     this.session.finish()
     this.draw()
   }
+  // The take picker lists newest first, so older takes have higher indices.
+  browse(offset) {
+    const { choices, selected, recording } = this.session
+    const target = choices[choices.indexOf(selected) + offset]
+    if (recording || !target) return
+    this.session.select(target.id)
+    this.draw()
+  }
   inspect(index) {
     const take = this.session.selected
     if (!take?.notes[index]) return
@@ -90,7 +115,7 @@ export class Microscope {
     $('ornamentEmpty').hidden = !!take
     $('takeReview').hidden = !take
     $('clearTakes').disabled = !take
-    $('takes').parentElement.hidden = !take
+    $('takeActions').hidden = !take
     if (!take) {
       $('takeHelp').textContent = 'Only note starts are measured.'
       $('attackGraph').replaceChildren()
@@ -98,6 +123,8 @@ export class Microscope {
       return
     }
     const notes = take.notes
+    $('previousTake').disabled = recording || take === choices.at(-1)
+    $('nextTake').disabled = recording || take === choices[0]
     $('takes').disabled = recording
     $('takes').replaceChildren(
       ...choices.map(
@@ -130,8 +157,7 @@ export class Microscope {
             nearby
           )}</span>`
         : '')
-    $('previousAttack').disabled = index === 0
-    $('nextAttack').disabled = index === notes.length - 1
+
     $('omissions').replaceChildren(
       ...take.hints.map((h) => {
         const button = document.createElement('button')

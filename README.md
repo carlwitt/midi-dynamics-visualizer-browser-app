@@ -25,10 +25,11 @@ Timing uses Web MIDI event timestamps or the keyboard’s embedded Bluetooth LE 
 
 ## [Ornament microscope](https://carlwitt.github.io/midi-dynamics-visualizer-browser-app/#ornament)
 
-Choose the microscope and play the ornament on its own. Every MIDI note-on with positive velocity counts, including accompaniment. Releases and pedal events are ignored. A pause of 400 ms between attacks holds the result for review. The next strike starts a new take. A continuous run splits after 256 attacks.
+Choose the microscope and play the ornament on its own. Every MIDI note-on with positive velocity counts, including accompaniment. Releases and pedal events are ignored. A pause of 1.5 seconds between attacks holds the result for review. The next strike starts a new take. A continuous run splits after 256 attacks.
 
 - Each point is a note start. Time in milliseconds runs left to right. Velocity increases upward. The point label is the pitch. Narrower horizontal spacing shows acceleration.
-- Select a point or its label, or step through successive attacks with the arrows, to see velocity, onset and the preceding gap. For crowded or simultaneous attacks, arrow navigation gives access to every note.
+- Use the left and right arrows to browse older and newer takes after capture. The keyboard’s left and right arrows do the same.
+- Select a point or its label to see velocity, onset and the preceding gap. When the chart has focus, use the up and down arrow keys to step through individual notes.
 - The selected note’s **Local trend** is the average of its gap and the two neighboring gaps with weights 1, 2, 1. It appears when both neighbors exist.
 - **Pin take** overlays the reference as a dashed line with hollow markers. Both takes begin at 0 ms and share one velocity scale. No time stretching is applied.
 - A repeated pitch in an alternating pattern with a gap 1.6 to 2.6 times the median nearby gap can indicate a missing attack. A ring marks it for inspection. This is a clue only. MIDI cannot establish whether a key failed to register or what you intended.

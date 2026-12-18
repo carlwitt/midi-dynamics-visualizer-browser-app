@@ -1,4 +1,4 @@
-export const SILENCE_MS = 400
+export const SILENCE_MS = 1500
 const HISTORY = 10
 const MAX_ATTACKS = 256
 

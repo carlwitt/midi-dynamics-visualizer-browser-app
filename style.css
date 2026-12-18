@@ -779,19 +779,14 @@ footer {
   font-size: 13px;
   fill: var(--ink);
 }
-#attackGraph polyline {
-  fill: none;
+#attackGraph .stem {
   stroke-width: 2;
-  stroke-linejoin: round;
-  stroke-linecap: round;
-}
-#attackGraph .actualLine {
   stroke: var(--accent);
   stroke-opacity: 0.78;
 }
-#attackGraph .pinnedLine {
+#attackGraph .pinnedStem {
   stroke: var(--sage);
-  stroke-dasharray: 5 5;
+  stroke-dasharray: 4 3;
   stroke-width: 1.3;
 }
 #attackGraph .attack {
@@ -816,10 +811,6 @@ footer {
   height: 9px;
   border-radius: 50%;
   border: 1px solid #572c2066;
-}
-#attackGraph .repeat {
-  stroke: var(--accent);
-  stroke-width: 4;
 }
 .stepButtons {
   flex-wrap: nowrap;

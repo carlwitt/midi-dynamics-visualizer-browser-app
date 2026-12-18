@@ -26,6 +26,20 @@ function markerRadius(points) {
   return Math.max(3, Math.min(5, spacing[Math.floor(spacing.length / 10)] / 3))
 }
 
+// Anchor each stem at the onset. Its tip points halfway to the next
+// pitch in this register, independent of how much time passes.
+function stems(points, indices, cls) {
+  let html = ''
+  for (let i = 1; i < indices.length; i++) {
+    const { x, y } = points[indices[i - 1]]
+    const next = points[indices[i]]
+    if (next.x === x || next.y === y) continue
+    const tip = (y + next.y) / 2
+    html += `<line class="${cls}" x1="${x}" y1="${y}" x2="${x}" y2="${tip}"/>`
+  }
+  return html
+}
+
 export class Microscope {
   session = new OrnamentSession()
   gain = 6
@@ -447,18 +461,9 @@ export class Microscope {
       html += `<path d="M0 ${y}H${width}" stroke="var(--line)"/>`
     }
     $('pitchTicks').innerHTML = ticks
-    const trace = (series, cls) =>
-      series.length > 1
-        ? `<polyline class="${cls}" points="${series
-            .map((p) => p.x + ',' + p.y)
-            .join(' ')}"/>`
-        : ''
     const radius = Math.min(markerRadius(points), markerRadius(pinned))
     for (const group of pitchTraces(reference, split, pinSplit))
-      html += trace(
-        group.map((i) => pinned[i]),
-        'pinnedLine'
-      )
+      html += stems(pinned, group, 'pinnedStem')
     pinned.forEach((p, i) => {
       const color = dotColor(reference[i].velocity)
       html += `<circle class="pinDot" cx="${p.x}" cy="${p.y}" r="${
@@ -467,14 +472,7 @@ export class Microscope {
     })
     const hints = []
     for (const group of pitchTraces(notes, split)) {
-      const series = group.map((i) => points[i])
-      html += trace(series, 'actualLine')
-      for (let i = 1; i < series.length; i++) {
-        const p = series[i],
-          prev = series[i - 1]
-        if (prev.y === p.y)
-          html += `<path class="repeat" d="M${prev.x} ${p.y}H${p.x}"/>`
-      }
+      html += stems(points, group, 'stem')
       if (!this.session.recording) hints.push(...traceHints(notes, group))
     }
     points.forEach((p, i) => {

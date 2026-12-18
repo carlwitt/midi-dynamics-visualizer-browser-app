@@ -365,10 +365,7 @@ export class Microscope {
         'aria-pressed',
         String(Number(button.dataset.gain) === this.gain)
       )
-    $('takeHelp').textContent =
-      this.gain === 1
-        ? 'Drag across notes to select playback. Spacing follows elapsed time.'
-        : 'Drag across notes to select playback. Labels show elapsed time in ms.'
+    $('takeHelp').textContent = 'Drag across notes to select playback.'
     const reference = comparing ? pinned.notes : []
     const previous = recording && take === this.lastTake ? this.liveRange : null
     const view = pitchWindow(notes, reference, take.focus, previous)
@@ -425,8 +422,10 @@ export class Microscope {
       allReference.at(-1)?.onset ?? 0
     )
     const width = Math.max(scroll.clientWidth, count * 10 + 48)
-    $('attackArea').style.width = width + 'px'
-    const { x, lanes, height, duration, points, pinned } = timeline(
+    const area = $('attackArea')
+    area.style.width = width + 'px'
+    area.classList.toggle('overflowing', width > scroll.clientWidth)
+    const { x, lanes, height, points, pinned } = timeline(
       notes,
       reference,
       width,
@@ -437,8 +436,8 @@ export class Microscope {
     $('playhead').style.height = $('playRegion').style.height = height + 'px'
     $('attackGraph').classList.toggle('selectable', !this.session.recording)
     if (this.position != null) this.movePlayhead(this.position)
-    svg.setAttribute('height', height + 38)
-    $('pitchTicks').setAttribute('height', height + 38)
+    svg.setAttribute('height', height)
+    $('pitchTicks').setAttribute('height', height)
     let html = ''
     let ticks = ''
     for (const [pitch, y] of lanes) {
@@ -448,19 +447,6 @@ export class Microscope {
       html += `<path d="M0 ${y}H${width}" stroke="var(--line)"/>`
     }
     $('pitchTicks').innerHTML = ticks
-    const step =
-      [10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000, 10000].find(
-        (d) => (d / duration) * (width - 48) >= 65
-      ) ?? 20000
-    let previousTick = -Infinity
-    for (let t = 0; t <= duration; t += step) {
-      if (x(t) - previousTick < 48) continue
-      previousTick = x(t)
-      html += `<path d="M${x(t)} ${height}v5" stroke="var(--muted)"/>
-        <text class="timeTick" x="${x(t)}" y="${
-        height + 22
-      }" text-anchor="middle">${t}${t === 0 ? ' ms' : ''}</text>`
-    }
     const trace = (series, cls) =>
       series.length > 1
         ? `<polyline class="${cls}" points="${series

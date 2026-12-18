@@ -769,10 +769,6 @@ footer {
   font-size: 13px;
   font-weight: 600;
 }
-.timeTick {
-  fill: var(--muted);
-  font-size: 11px;
-}
 #attackScroll {
   overflow-x: auto;
   scrollbar-width: thin;
@@ -1042,13 +1038,10 @@ footer {
   padding: 6px 9px;
 }
 
-/* Keep the time axis available for touch scrolling on long takes. */
+/* Leave room to swipe long takes without selecting notes. */
 @media (pointer: coarse) {
-  .timePan {
-    position: absolute;
-    inset: auto 0 0;
-    height: 38px;
-    touch-action: pan-x pan-y;
+  #attackArea.overflowing {
+    padding-bottom: 32px;
   }
 }
 @media (max-width: 560px) {

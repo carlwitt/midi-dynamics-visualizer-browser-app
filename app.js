@@ -1,5 +1,5 @@
-import { Microscope } from './microscope.js?v=39d6b28339a9'
-import { MIDI_SERVICE, openBluetoothMidi } from './ble-midi.mjs?v=cf674228490a'
+import { Microscope } from './microscope.js?v=f5747110cea0'
+import { MIDI_SERVICE, openBluetoothMidi } from './ble-midi.mjs?v=93354c56c545'
 import { Notes } from './notes.mjs?v=539c902f28db'
 import {
   $,
@@ -45,6 +45,7 @@ let state = new Notes(),
   input,
   closeBluetooth
 function receive(data, time, rollTime) {
+  if (microscope.player.isEcho?.(data)) return false
   if (mode === 'ornament') microscope.receive(data, time)
   return state.receive(data, time, rollTime)
 }
@@ -60,10 +61,17 @@ function releaseInput() {
   input.close().catch(() => {})
   input = undefined
 }
+function refreshOutputs() {
+  const outputs = [...(access?.outputs?.values() ?? [])].filter(
+    (p) => p.state !== 'disconnected'
+  )
+  microscope.setOutputs(outputs, input?.name)
+}
 function selectInput(id) {
   if (input?.id !== id || access.inputs.get(id) !== input) releaseInput()
   input = access?.inputs.get(id)
   reset()
+  refreshOutputs()
   if (!input) {
     status(
       access
@@ -96,8 +104,11 @@ function refresh(reopen = false) {
     ...ports.map((p) => new Option(p.name || p.id, p.id))
   )
   $('devices').hidden = ports.length < 2
-  if (!reopen && input && ports.includes(input)) $('devices').value = input.id
-  else
+  if (!reopen && !input && !ports.length) refreshOutputs()
+  else if (!reopen && input && ports.includes(input)) {
+    $('devices').value = input.id
+    refreshOutputs()
+  } else
     selectInput(ports.find((port) => port.id === input?.id)?.id ?? ports[0]?.id)
 }
 $('devices').onchange = (e) => selectInput(e.target.value)
@@ -122,6 +133,7 @@ function busy(pending) {
   }
 }
 function stopBluetooth(message) {
+  microscope.setOutputs([])
   closeBluetooth?.()
   closeBluetooth = undefined
   $('bluetoothLabel').textContent = 'Bluetooth MIDI'
@@ -146,6 +158,7 @@ $('bluetooth').onclick = async () => {
     $('bluetoothLabel').textContent = 'Connecting…'
     if (access) access.onstatechange = null
     access = undefined
+    microscope.setOutputs([])
     releaseInput()
     $('devices').hidden = true
     reset()
@@ -169,6 +182,8 @@ $('bluetooth').onclick = async () => {
           'Keyboard disconnected. Choose Bluetooth MIDI to reconnect.'
         )
     )
+    if (closeBluetooth.output)
+      microscope.setOutputs([closeBluetooth.output], closeBluetooth.output.name)
     $('diagnostics').open = false
     status(name + ' · Bluetooth MIDI', true)
     render()

@@ -88,7 +88,12 @@ export async function openBluetoothMidi(device, receive, onDisconnect) {
   }
   function close() {
     detach()
-    if (device.gatt.connected) device.gatt.disconnect()
+    const disconnect = () => {
+      if (device.gatt.connected) device.gatt.disconnect()
+    }
+    // On manual disconnect, finish sending releases before closing GATT.
+    if (close.output) close.output.drain().then(disconnect)
+    else disconnect()
   }
   try {
     const server = await device.gatt.connect()
@@ -101,9 +106,46 @@ export async function openBluetoothMidi(device, receive, onDisconnect) {
     if (!server.connected)
       throw new Error('Keyboard disconnected during setup.')
     device.addEventListener('gattserverdisconnected', lost)
+    close.output = bluetoothOutput(device, characteristic)
     return close
   } catch (error) {
     close()
     throw error
+  }
+}
+
+// A BLE MIDI packet has a 13-bit millisecond timestamp followed by MIDI
+// data. Serialize characteristic writes so simultaneous notes keep order.
+export function bluetoothOutput(device, io) {
+  const write = io.properties.writeWithoutResponse
+    ? 'writeValueWithoutResponse'
+    : io.properties.write
+    ? 'writeValueWithResponse'
+    : null
+  if (!write || typeof io[write] !== 'function') return null
+  let pending = Promise.resolve()
+  let generation = 0
+  return {
+    id: 'ble-' + device.id,
+    name: (device.name || 'Keyboard') + ' · Bluetooth MIDI',
+    drain: () => pending,
+    cancelStarts() {
+      generation++
+    },
+    send(data, when = performance.now()) {
+      const batch = generation
+      const tick = Math.floor(when)
+      const packet = Uint8Array.of(
+        128 | ((tick >> 7) & 63),
+        128 | (tick & 127),
+        ...data
+      )
+      const result = pending.then(() => {
+        if (batch !== generation && data[0] >> 4 === 9) return
+        return io[write](packet)
+      })
+      pending = result.catch(() => {})
+      return result
+    },
   }
 }

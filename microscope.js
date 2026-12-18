@@ -6,6 +6,8 @@ import {
   pitchTraces,
   traceHints,
 } from './ornament.mjs?v=5cb389c17173'
+import { MidiPlayer } from './midi-playback.mjs?v=d8f3955cd0f2'
+import { playbackNotes, nearestOnset } from './selection.mjs?v=b49bc05461bf'
 import { TakePlayer } from './playback.mjs?v=f36d48a08132'
 import { dotColor } from './palette.mjs?v=6f50af3a002b'
 const $ = (id) => document.getElementById(id)
@@ -29,11 +31,17 @@ export class Microscope {
   gain = 6
   constructor(name) {
     this.name = name
-    this.player = new TakePlayer(
-      (state) => this.showPlayer(state),
-      (position) => this.movePlayhead(position)
-    )
-    $('playTake').onclick = () => this.player.toggle(this.visibleNotes)
+    this.onState = (state) => this.showPlayer(state)
+    this.onPosition = (position) => this.movePlayhead(position)
+    this.audio = new TakePlayer(this.onState, this.onPosition)
+    this.player = this.audio
+    $('playOutput').onchange = () => {
+      this.outputChoice = $('playOutput').value
+      this.useOutput(this.outputs?.find((p) => p.id === this.outputChoice))
+    }
+    $('playTake').onclick = () => this.player.toggle(this.playNotes)
+    this.bindSelection()
+    window.addEventListener('pagehide', () => this.player.stop())
     $('stopTake').onclick = () => this.player.stop()
     $('playSpeed').oninput = () => {
       const percent = $('playSpeed').value
@@ -61,6 +69,8 @@ export class Microscope {
     $('clearTakes').onclick = () => {
       this.player.stop()
       this.visibleNotes = []
+      this.playNotes = []
+      this.drag = null
       this.lastTake = null
       clearTimeout(this.timer)
       this.session = new OrnamentSession()
@@ -112,11 +122,149 @@ export class Microscope {
     }).observe($('attackScroll'))
   }
 
+  bindSelection() {
+    const graph = $('attackGraph')
+    const scroll = $('attackScroll')
+    const at = (clientX) =>
+      nearestOnset(
+        this.visibleNotes,
+        this.timeX,
+        clientX - graph.getBoundingClientRect().left
+      )
+    const clear = () => {
+      if (!this.session.selected?.region) return
+      this.player.stop()
+      this.session.selected.region = null
+      this.updateSelection()
+    }
+    $('clearRegion').onclick = clear
+    const select = (a, b) => {
+      this.session.selected.region = {
+        start: Math.min(a, b),
+        end: Math.max(a, b),
+      }
+      this.updateSelection()
+    }
+    graph.onpointerdown = (e) => {
+      if (
+        !e.isPrimary ||
+        e.button !== 0 ||
+        this.session.recording ||
+        !this.visibleNotes.length
+      )
+        return
+      e.preventDefault()
+      this.player.stop()
+      scroll.focus({ preventScroll: true })
+      graph.setPointerCapture(e.pointerId)
+      const take = this.session.selected
+      const start =
+        e.shiftKey && take.region ? take.region.start : at(e.clientX)
+      this.drag = { id: e.pointerId, start, take, original: take.region }
+      select(start, at(e.clientX))
+    }
+    const move = (e) => {
+      if (
+        !this.drag ||
+        this.drag.id !== e.pointerId ||
+        this.drag.take !== this.session.selected
+      )
+        return
+      cancelAnimationFrame(this.panFrame)
+      const box = scroll.getBoundingClientRect()
+      const before = scroll.scrollLeft
+      if (e.clientX < box.left + 8) scroll.scrollLeft -= 7
+      if (e.clientX > box.right - 8) scroll.scrollLeft += 7
+      select(this.drag.start, at(e.clientX))
+      if (scroll.scrollLeft !== before)
+        this.panFrame = requestAnimationFrame(() => move(e))
+    }
+    graph.onpointermove = move
+    graph.onpointerup = (e) => {
+      move(e)
+      this.drag = null
+    }
+    graph.onpointercancel = () => {
+      if (!this.drag) return
+      this.drag.take.region = this.drag.original
+      this.drag = null
+      this.updateSelection()
+    }
+    scroll.onkeydown = (e) => {
+      const take = this.session.selected
+      if (!take || this.session.recording || !this.visibleNotes.length) return
+      if (e.key === 'Escape') return clear()
+      if (!e.shiftKey || !['ArrowLeft', 'ArrowRight'].includes(e.key)) return
+      e.preventDefault()
+      this.player.stop()
+      const times = [...new Set(this.visibleNotes.map((n) => n.onset))]
+      const right = e.key === 'ArrowRight'
+      const edge = right ? times[0] : times.at(-1)
+      const start = take.region?.start ?? edge
+      const end = take.region?.end ?? edge
+      if (right) select(start, times.find((t) => t > end) ?? end)
+      else select(times.findLast((t) => t < start) ?? start, end)
+      const x = this.timeX(right ? take.region.end : take.region.start)
+      if (x < scroll.scrollLeft || x > scroll.scrollLeft + scroll.clientWidth)
+        scroll.scrollLeft = x - scroll.clientWidth / 2
+    }
+  }
+
+  updateSelection() {
+    const take = this.session.selected
+    const region = take.region
+    const overlay = $('playRegion')
+    this.playNotes = playbackNotes(this.visibleNotes, region)
+    if (this.player.state === 'idle')
+      $('playTake').title = region ? 'Play selection' : 'Play visible notes'
+    $('playTake').disabled = this.session.recording || !this.playNotes.length
+    $('clearRegion').hidden = overlay.hidden = !region
+    if (region) {
+      const x = this.timeX(region.start)
+      overlay.style.left = x - 7 + 'px'
+      overlay.style.width = this.timeX(region.end) - x + 14 + 'px'
+      $('playScope').textContent = this.playNotes.length
+        ? ''
+        : 'No visible notes in selection'
+    } else {
+      $('playScope').textContent =
+        this.visibleNotes.length < take.notes.length ? 'Visible notes only' : ''
+    }
+  }
+
+  setOutputs(outputs, inputName) {
+    this.outputs = outputs
+    const select = $('playOutput')
+    const match = outputs.find((p) => p.name === inputName)
+    const preferred =
+      this.outputChoice === undefined
+        ? match ?? (outputs.length === 1 ? outputs[0] : null)
+        : outputs.find((p) => p.id === this.outputChoice)
+    select.replaceChildren(
+      new Option('Browser audio', ''),
+      ...outputs.map((p) => new Option(p.name || p.id, p.id))
+    )
+    select.value = preferred?.id ?? ''
+    this.useOutput(preferred)
+  }
+
+  useOutput(port) {
+    if ((port ?? null) === (this.player.port ?? null)) return
+    this.player.stop()
+    if (this.player.port) this.player.onState = () => {}
+    this.player = port
+      ? new MidiPlayer(port, this.onState, this.onPosition)
+      : this.audio
+    this.player.setSpeed(Number($('playSpeed').value) / 100)
+    this.showPlayer('idle')
+  }
+
   showPlayer(state) {
     const playing = state === 'playing'
     const label = playing ? 'Pause' : state === 'paused' ? 'Resume' : 'Play'
     $('playTake').querySelector('span').textContent = label
-    $('playTake').title = label + ' visible notes'
+    $('playTake').title =
+      label + (this.session.selected?.region ? ' selection' : ' visible notes')
     $('playTake')
       .querySelector('path')
       .setAttribute(
@@ -124,6 +272,9 @@ export class Microscope {
         playing ? 'M1 1H5V13H1ZM7 1H11V13H7Z' : 'M1 1L11 7L1 13Z'
       )
     $('stopTake').disabled = !playing && state !== 'paused'
+    $('playError').textContent = this.player.port
+      ? 'MIDI send failed. Check the output or choose browser audio.'
+      : 'Audio unavailable. Check your browser’s sound settings.'
     $('playError').hidden = state !== 'error'
   }
 
@@ -145,6 +296,7 @@ export class Microscope {
   receive(data, time) {
     if (!this.session.receive(data, time)) return
     this.player.stop()
+    this.drag = null
     clearTimeout(this.timer)
     this.timer = setTimeout(() => this.finish(), SILENCE_MS)
     // Render one frame for all attacks in a Bluetooth packet.
@@ -156,6 +308,7 @@ export class Microscope {
   }
   finish() {
     this.player.stop()
+    this.drag = null
     clearTimeout(this.timer)
     if (!this.session.recording) return
     this.session.finish()
@@ -214,8 +367,8 @@ export class Microscope {
       )
     $('takeHelp').textContent =
       this.gain === 1
-        ? 'Spacing follows elapsed time.'
-        : 'Spacing magnifies timing changes. Labels show elapsed time in ms.'
+        ? 'Drag across notes to select playback. Spacing follows elapsed time.'
+        : 'Drag across notes to select playback. Labels show elapsed time in ms.'
     const reference = comparing ? pinned.notes : []
     const previous = recording && take === this.lastTake ? this.liveRange : null
     const view = pitchWindow(notes, reference, take.focus, previous)
@@ -235,12 +388,10 @@ export class Microscope {
     )
       this.player.stop()
     this.visibleNotes = view.notes
-    $('playTake').disabled = recording || !view.notes.length
-    $('playScope').textContent =
-      view.notes.length < notes.length ? 'Visible notes only' : ''
     if (take !== this.lastTake) $('playError').hidden = true
     this.drawFocus(view, notes.length - view.notes.length)
     this.chart(view, notes, reference)
+    this.updateSelection()
   }
 
   drawFocus({ mode, pitches, low, high, split }, hidden) {
@@ -283,7 +434,8 @@ export class Microscope {
       { gain: this.gain, split }
     )
     this.timeX = x
-    $('playhead').style.height = height + 'px'
+    $('playhead').style.height = $('playRegion').style.height = height + 'px'
+    $('attackGraph').classList.toggle('selectable', !this.session.recording)
     if (this.position != null) this.movePlayhead(this.position)
     svg.setAttribute('height', height + 38)
     $('pitchTicks').setAttribute('height', height + 38)

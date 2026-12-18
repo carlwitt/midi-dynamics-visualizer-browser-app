@@ -1013,3 +1013,49 @@ footer {
     padding-inline: 8px;
   }
 }
+
+.outputControl {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+#ornamentPlot #playOutput {
+  max-width: min(230px, 55vw);
+}
+#attackGraph.selectable {
+  cursor: crosshair;
+  touch-action: pan-y;
+  user-select: none;
+}
+#playRegion {
+  position: absolute;
+  top: 0;
+  background: #45634e17;
+  border-inline: 1px solid var(--sage);
+  pointer-events: none;
+}
+#attackGraph {
+  position: relative;
+}
+#ornamentPlot #clearRegion {
+  color: var(--sage);
+  padding: 6px 9px;
+}
+
+/* Keep the time axis available for touch scrolling on long takes. */
+@media (pointer: coarse) {
+  .timePan {
+    position: absolute;
+    inset: auto 0 0;
+    height: 38px;
+    touch-action: pan-x pan-y;
+  }
+}
+@media (max-width: 560px) {
+  #ornamentPlot #playOutput {
+    max-width: 38vw;
+  }
+  #ornamentPlot #clearRegion {
+    margin-left: auto;
+  }
+}

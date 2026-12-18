@@ -3,7 +3,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Keyweight · MIDI piano practice</title>
-  <link rel="stylesheet" href="./style.css?v=356c226212fc" />
+  <link rel="stylesheet" href="./style.css?v=28a24294f55b" />
   <header>
     <strong>
       <svg
@@ -224,11 +224,13 @@
               id="attackScroll"
               tabindex="0"
               role="group"
-              aria-label="Pitch over time. Left and right switch takes."
+              aria-label="Pitch over time. Drag across notes to select playback. Left and right switch takes. Escape clears the selection."
             >
               <div id="attackArea">
+                <div id="playRegion" hidden aria-hidden="true"></div>
                 <svg id="attackGraph" height="312" role="img"></svg>
                 <div id="playhead" hidden aria-hidden="true"></div>
+                <div class="timePan" aria-hidden="true"></div>
               </div>
             </div>
           </div>
@@ -282,7 +284,16 @@
               />
               <output id="speedValue" for="playSpeed">50%</output>
             </label>
+            <label class="outputControl" for="playOutput"
+              >Output
+              <select id="playOutput">
+                <option value="">Browser audio</option>
+              </select>
+            </label>
             <span id="playScope"></span>
+            <button type="button" id="clearRegion" hidden>
+              Clear selection
+            </button>
             <span id="playError" role="alert" hidden
               >Audio unavailable. Check your browser’s sound settings.</span
             >
@@ -311,5 +322,5 @@
       Bars show how hard you struck each key, from 1 to 127.
     </footer>
   </main>
-  <script type="module" src="./app.js?v=2ce92418a07a"></script>
+  <script type="module" src="./app.js?v=02131c9f8a4f"></script>
 </html>

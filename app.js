@@ -1,4 +1,4 @@
-import { Microscope } from './microscope.js?v=79212134d1ab'
+import { Microscope } from './microscope.js?v=079a705c8595'
 import { MIDI_SERVICE, openBluetoothMidi } from './ble-midi.mjs?v=93354c56c545'
 import { Notes } from './notes.mjs?v=539c902f28db'
 import {
@@ -11,7 +11,7 @@ import {
 const microscope = new Microscope(name)
 const hints = {
   ornament:
-    'Stems point halfway toward the next pitch. Closer stems mean faster playing.',
+    'Stems point toward the next pitch. A rightward stem marks a repeated key.',
   velocity:
     'Bar height shows velocity from 1 to 127. Stripes mark notes held by the pedal.',
   timing:

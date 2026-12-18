@@ -13,29 +13,41 @@ import { dotColor } from './palette.mjs?v=6f50af3a002b'
 const $ = (id) => document.getElementById(id)
 
 // Use one dot size across the chart so it never implies velocity.
-// Adapt to closely spaced strikes on the same row, ignoring outliers.
-function markerRadius(points) {
+function markerRadius(points, groups) {
   const last = new Map()
   const spacing = []
-  for (const { x, y } of points) {
-    if (last.has(y) && x > last.get(y)) spacing.push(x - last.get(y))
-    last.set(y, x)
+  let limit = 5
+  for (const group of groups) {
+    let previousY
+    for (const index of group) {
+      const { x, y } = points[index]
+      const gap = x - (last.get(y) ?? x)
+      if (gap > 0) {
+        spacing.push(gap)
+        // Leave room for a rightward stem even for an isolated repeat.
+        if (previousY === y) limit = Math.min(limit, gap / 2 - 3)
+      }
+      last.set(y, x)
+      previousY = y
+    }
   }
   if (!spacing.length) return 5
   spacing.sort((a, b) => a - b)
-  return Math.max(3, Math.min(5, spacing[Math.floor(spacing.length / 10)] / 3))
+  const typical = spacing[Math.floor(spacing.length / 10)]
+  return Math.max(2.5, Math.min(limit, Math.max(3, typical / 3)))
 }
 
-// Anchor each stem at the onset. Its tip points halfway to the next
-// pitch in this register, independent of how much time passes.
+// Point halfway toward the next pitch in this register, or halfway
+// across the time gap when the same key is struck again.
 function stems(points, indices, cls) {
   let html = ''
   for (let i = 1; i < indices.length; i++) {
     const { x, y } = points[indices[i - 1]]
     const next = points[indices[i]]
-    if (next.x === x || next.y === y) continue
-    const tip = (y + next.y) / 2
-    html += `<line class="${cls}" x1="${x}" y1="${y}" x2="${x}" y2="${tip}"/>`
+    if (next.x === x) continue
+    const tipX = next.y === y ? (x + next.x) / 2 : x
+    const tipY = (y + next.y) / 2
+    html += `<line class="${cls}" x1="${x}" y1="${y}" x2="${tipX}" y2="${tipY}"/>`
   }
   return html
 }
@@ -461,9 +473,13 @@ export class Microscope {
       html += `<path d="M0 ${y}H${width}" stroke="var(--line)"/>`
     }
     $('pitchTicks').innerHTML = ticks
-    const radius = Math.min(markerRadius(points), markerRadius(pinned))
-    for (const group of pitchTraces(reference, split, pinSplit))
-      html += stems(pinned, group, 'pinnedStem')
+    const groups = pitchTraces(notes, split)
+    const pinGroups = pitchTraces(reference, split, pinSplit)
+    const radius = Math.min(
+      markerRadius(points, groups),
+      markerRadius(pinned, pinGroups)
+    )
+    for (const group of pinGroups) html += stems(pinned, group, 'pinnedStem')
     pinned.forEach((p, i) => {
       const color = dotColor(reference[i].velocity)
       html += `<circle class="pinDot" cx="${p.x}" cy="${p.y}" r="${
@@ -471,7 +487,7 @@ export class Microscope {
       }" stroke="${color}" fill="var(--surface)"/>`
     })
     const hints = []
-    for (const group of pitchTraces(notes, split)) {
+    for (const group of groups) {
       html += stems(points, group, 'stem')
       if (!this.session.recording) hints.push(...traceHints(notes, group))
     }

@@ -1,7 +1,17 @@
+import { Microscope } from './microscope.js?v=e609c8eca6f7'
 import { MIDI_SERVICE, openBluetoothMidi } from './ble-midi.mjs?v=cf674228490a'
 import { Notes } from './notes.mjs?v=539c902f28db'
-import { $, renderNotes, status, checkSupport } from './view.js?v=83016184d9c8'
+import {
+  $,
+  name,
+  renderNotes,
+  status,
+  checkSupport,
+} from './view.js?v=b0acf4eea5dc'
+const microscope = new Microscope(name)
 const hints = {
+  ornament:
+    'Each column is one attack. A descending line means acceleration. Select a column to inspect the transition.',
   velocity:
     'Bar height shows velocity from 1 to 127. Stripes mark notes held by the pedal.',
   timing:
@@ -10,6 +20,7 @@ const hints = {
 }
 let mode
 function setMode(selected) {
+  if (mode === 'ornament' && selected !== 'ornament') microscope.finish()
   mode = selected
   for (const key of Object.keys(hints)) {
     $(key + 'Mode').setAttribute('aria-pressed', String(mode === key))
@@ -17,6 +28,8 @@ function setMode(selected) {
   }
   $('spreadLabel').textContent =
     mode === 'timing' ? 'Chord window' : 'Velocity spread'
+  $('liveStats').hidden = mode === 'ornament'
+  if (mode === 'ornament') microscope.draw()
   $('hint').textContent = hints[mode]
   render()
 }
@@ -30,7 +43,12 @@ let state = new Notes(),
   access,
   input,
   closeBluetooth
+function receive(data, time, rollTime) {
+  if (mode === 'ornament') microscope.receive(data, time)
+  return state.receive(data, time, rollTime)
+}
 function reset() {
+  microscope.finish()
   state = new Notes()
   render()
 }
@@ -56,7 +74,7 @@ function selectInput(id) {
   $('devices').value = id
   const port = input
   port.onmidimessage = (event) => {
-    if (input === port && state.receive(event.data, event.timeStamp)) render()
+    if (input === port && receive(event.data, event.timeStamp)) render()
   }
   status('Opening MIDI input…')
   port
@@ -141,7 +159,7 @@ $('bluetooth').onclick = async () => {
         const offset = arrival - messages.at(-1).timeStamp
         let changed = false
         for (const { data, timeStamp } of messages) {
-          if (state.receive(data, timeStamp, timeStamp + offset)) changed = true
+          if (receive(data, timeStamp, timeStamp + offset)) changed = true
         }
         if (changed) render()
       },
@@ -204,4 +222,4 @@ $('connect').onclick = async () => {
     busy(false)
   }
 }
-setMode('velocity')
+setMode(location.hash === '#ornament' ? 'ornament' : 'velocity')

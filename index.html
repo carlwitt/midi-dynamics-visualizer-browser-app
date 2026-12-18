@@ -2,8 +2,8 @@
 <html lang="en">
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Keyweight · MIDI velocity, chord timing and piano roll</title>
-  <link rel="stylesheet" href="./style.css?v=8ed8a15ca6a1" />
+  <title>Keyweight · MIDI piano practice</title>
+  <link rel="stylesheet" href="./style.css?v=8d8bf1c6f35d" />
   <header>
     <strong>
       <svg
@@ -72,6 +72,9 @@
           <button id="velocityMode" aria-pressed="true">Note velocity</button>
           <button id="timingMode" aria-pressed="false">Chord timing</button>
           <button id="rollMode" aria-pressed="false">Piano roll</button>
+          <button id="ornamentMode" aria-pressed="false">
+            Ornament microscope
+          </button>
         </div>
       </div>
       <div class="plot" id="velocityPlot">
@@ -116,7 +119,57 @@
           </div>
         </div>
       </div>
-      <div class="stats">
+      <div id="ornamentPlot" hidden>
+        <div class="takeTools">
+          <div class="takeInfo">
+            <span id="captureStatus" role="status">Ready</span>
+            <span id="takeSummary"></span>
+          </div>
+          <div class="takeActions">
+            <select id="takes" aria-label="Review take"></select>
+            <button id="pinTake">Pin take</button>
+          </div>
+        </div>
+        <div id="ornamentEmpty">
+          <b>Play the ornament on its own</b>
+          <p>Pause for 400 ms to hold the result. Play again for a new take.</p>
+        </div>
+        <div id="takeReview" hidden>
+          <div class="traceHeading">
+            <b>Gap from previous attack <span>· ms</span></b>
+            <div class="traceOptions">
+              <span id="reference" hidden></span>
+              <label><input id="trend" type="checkbox" /> Local trend</label>
+            </div>
+          </div>
+          <div
+            id="attackScroll"
+            tabindex="0"
+            role="group"
+            aria-label="Select an attack with the left and right arrow keys"
+          >
+            <div id="attackArea">
+              <svg id="attackGraph" height="312" role="img"></svg>
+              <b class="velocityTitle">Velocity</b>
+            </div>
+          </div>
+          <div id="omissions"></div>
+          <div class="inspector">
+            <output id="attackDetail"></output>
+            <div class="stepButtons">
+              <button id="previousAttack" aria-label="Previous attack">
+                ←
+              </button>
+              <button id="nextAttack" aria-label="Next attack">→</button>
+            </div>
+          </div>
+        </div>
+        <div class="takeFoot">
+          <span id="takeHelp">Only note starts are measured.</span>
+          <button id="clearTakes">Clear takes</button>
+        </div>
+      </div>
+      <div class="stats" id="liveStats">
         <span>Notes <b id="count">0</b></span>
         <span
           ><span id="spreadLabel">Velocity spread</span>
@@ -133,5 +186,5 @@
       Bars show how hard you struck each key, from 1 to 127.
     </footer>
   </main>
-  <script type="module" src="./app.js?v=2af46a6fc1d3"></script>
+  <script type="module" src="./app.js?v=c136bc270279"></script>
 </html>

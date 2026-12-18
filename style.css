@@ -654,3 +654,195 @@ footer {
     padding: 12px 0;
   }
 }
+
+#ornamentPlot {
+  font-size: 14px;
+}
+.takeTools,
+.takeActions,
+.takeInfo,
+.traceHeading,
+.traceOptions,
+.traceOptions label,
+.inspector,
+#attackDetail,
+.stepButtons,
+.takeFoot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.takeTools,
+.traceHeading,
+.inspector,
+.takeFoot {
+  justify-content: space-between;
+}
+.takeTools {
+  padding: 18px 0;
+}
+#ornamentPlot button,
+#ornamentPlot select {
+  font-size: 13px;
+  padding: 8px 12px;
+}
+#ornamentPlot button:disabled {
+  cursor: default;
+}
+#captureStatus {
+  color: var(--sage);
+  font-weight: 600;
+}
+#takeSummary,
+.traceHeading span,
+.traceOptions,
+#takeHelp,
+#attackDetail {
+  color: var(--muted);
+}
+#ornamentEmpty {
+  text-align: center;
+  align-content: center;
+  min-height: 300px;
+}
+#ornamentEmpty b {
+  font: normal 28px var(--serif);
+  letter-spacing: -0.6px;
+}
+.traceHeading {
+  margin: 4px 0 10px;
+}
+.traceOptions {
+  font-size: 13px;
+  gap: 15px;
+}
+.traceOptions label {
+  gap: 6px;
+  cursor: pointer;
+}
+#trend {
+  margin: 0;
+  accent-color: var(--accent);
+}
+#reference::before,
+.traceOptions label::before {
+  content: '';
+  display: inline-block;
+  vertical-align: middle;
+  width: 22px;
+  border-top: 2px dashed var(--sage);
+  margin-right: 6px;
+}
+.traceOptions label::before {
+  order: 1;
+  border-top: 2px dotted var(--ink);
+  margin: 0;
+}
+#attackScroll {
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+#attackArea {
+  display: grid;
+}
+#attackArea > * {
+  grid-area: 1/1;
+}
+#attackGraph {
+  display: block;
+  width: 100%;
+  cursor: crosshair;
+  font-size: 13px;
+  fill: var(--ink);
+}
+#attackGraph polyline {
+  fill: none;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.actualLine {
+  stroke: var(--accent);
+}
+.pinnedLine {
+  stroke: var(--sage);
+  stroke-dasharray: 6 5;
+}
+.trendLine {
+  stroke: var(--ink);
+  stroke-dasharray: 1 5;
+}
+.velocityTitle {
+  position: sticky;
+  left: 0;
+  display: block;
+  width: max-content;
+  align-self: start;
+  margin-top: 159px;
+  pointer-events: none;
+}
+#omissions button {
+  margin: 8px 0 0;
+  color: var(--accent);
+  border: 0;
+  background: #f6eee1;
+  text-align: left;
+}
+.inspector {
+  border-top: 1px solid var(--line);
+  margin-top: 12px;
+  padding: 12px 0;
+}
+#attackDetail {
+  gap: 8px 22px;
+}
+#attackDetail b {
+  color: var(--ink);
+}
+#ornamentPlot .stepButtons button {
+  font-size: 17px;
+  padding: 5px 12px;
+}
+.takeFoot {
+  border-top: 1px solid var(--line);
+  padding: 10px 0;
+  font-size: 13px;
+}
+#takeHelp {
+  flex: 1;
+}
+#clearTakes {
+  background: transparent;
+}
+@media (max-width: 720px) {
+  .modes {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0;
+  }
+  .modes button {
+    justify-content: center;
+    padding: 11px 0;
+    font-size: 13px;
+  }
+  .takeTools {
+    padding: 12px 0;
+  }
+  #ornamentPlot {
+    font-size: 13px;
+  }
+  .traceOptions {
+    width: 100%;
+    justify-content: space-between;
+  }
+  #attackGraph {
+    font-size: 11px;
+  }
+  .stepButtons {
+    margin-left: auto;
+  }
+  #attackDetail {
+    gap: 6px 12px;
+  }
+}

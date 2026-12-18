@@ -2,7 +2,7 @@ import { velocityColor } from './palette.mjs?v=eb040094f016'
 import { PianoRoll } from './roll.js?v=3741fd78915b'
 import { CHORD_WINDOW_MS } from './notes.mjs?v=539c902f28db'
 export const $ = (id) => document.getElementById(id)
-const name = (pitch) =>
+export const name = (pitch) =>
   'C C♯ D D♯ E F F♯ G G♯ A A♯ B'.split(' ')[pitch % 12] +
   (Math.floor(pitch / 12) - 1)
 for (const n of [0, 32, 64, 96, 127]) {

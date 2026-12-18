@@ -52,18 +52,38 @@ export function localTrend(notes) {
   )
 }
 
-// Include both takes in the vertical scale. A 60 ms minimum span keeps a
-// couple milliseconds of timestamp jitter from filling the whole chart.
-export function gapScale(current, reference) {
-  const values = [...current, ...reference]
-    .map((n) => n.gap)
-    .filter((g) => g != null)
-  if (!values.length) return [0, 150]
-  const low = Math.max(0, 20 * Math.floor((Math.min(...values) - 8) / 20))
-  const high = 20 * Math.ceil((Math.max(...values) + 8) / 20)
-  if (high - low >= 60) return [low, high]
-  const start = Math.max(0, low - 10)
-  return [start, start + 60]
+// The reference and current take share a physical scale and time origin.
+// Use at least 40 velocity units so small fluctuations stay in proportion.
+export function velocityScale(current, reference) {
+  const values = [...current, ...reference].map((n) => n.velocity)
+  if (!values.length) return [0, 100]
+  const low = Math.max(0, 10 * Math.floor((Math.min(...values) - 5) / 10))
+  const high = Math.min(130, 10 * Math.ceil((Math.max(...values) + 5) / 10))
+  if (high - low >= 40) return [low, high]
+  const start = Math.min(90, Math.max(0, low - 10))
+  return [start, start + 40]
+}
+
+export function timeline(notes, reference, width) {
+  const duration = Math.max(
+    notes.at(-1)?.onset ?? 0,
+    reference.at(-1)?.onset ?? 0,
+    200
+  )
+  const [low, high] = velocityScale(notes, reference)
+  const x = (ms) => 20 + (ms / duration) * (width - 40)
+  const y = (value) => 262 - ((value - low) / (high - low)) * 226
+  const toPoints = (take) =>
+    take.map((n) => ({ x: x(n.onset), y: y(n.velocity) }))
+  return {
+    x,
+    y,
+    low,
+    high,
+    duration,
+    points: toPoints(notes),
+    pinned: toPoints(reference),
+  }
 }
 
 export class OrnamentSession {

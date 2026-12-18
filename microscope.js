@@ -2,8 +2,8 @@ import {
   OrnamentSession,
   SILENCE_MS,
   localTrend,
-  gapScale,
-} from './ornament.mjs?v=3507052462b5'
+  timeline,
+} from './ornament.mjs?v=1044e82a6c2a'
 import { velocityColor } from './palette.mjs?v=eb040094f016'
 
 const $ = (id) => document.getElementById(id)
@@ -28,10 +28,22 @@ export class Microscope {
     }
     $('previousAttack').onclick = () => this.inspect(this.session.index - 1)
     $('nextAttack').onclick = () => this.inspect(this.session.index + 1)
-    $('trend').onchange = () => this.draw()
     $('attackGraph').onclick = (e) => {
       const rect = e.currentTarget.getBoundingClientRect()
-      this.inspect(Math.floor((e.clientX - rect.left) / this.step))
+      const label = e.target.closest('[data-index]')
+      if (label) return this.inspect(Number(label.dataset.index))
+      const x = e.clientX - rect.left,
+        y = e.clientY - rect.top
+      let nearest = 0,
+        distance = Infinity
+      this.points.forEach((point, i) => {
+        const d = Math.hypot(point.x - x, point.y - y)
+        if (d < distance) {
+          nearest = i
+          distance = d
+        }
+      })
+      this.inspect(nearest)
     }
     $('attackScroll').onkeydown = (e) => {
       if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return
@@ -75,11 +87,6 @@ export class Microscope {
       : take
       ? 'Captured'
       : 'Ready'
-    $('takeSummary').textContent = take
-      ? take.notes.length +
-        (take.notes.length === 1 ? ' attack · ' : ' attacks · ') +
-        ms(take.notes.at(-1).onset)
-      : ''
     $('ornamentEmpty').hidden = !!take
     $('takeReview').hidden = !take
     $('clearTakes').disabled = !take
@@ -106,34 +113,30 @@ export class Microscope {
     $('reference').hidden = !comparing
     $('reference').textContent = comparing ? 'Take ' + pinned.id : ''
     $('takeHelp').textContent = comparing
-      ? 'Pinned timing aligned by attack number' +
-        (pinned.notes.length !== notes.length ? ' · Different note counts' : '')
+      ? 'Both takes start at 0 ms.'
       : pinned
       ? 'Play again to compare with this take.'
-      : 'Pin a take to compare its timing with your next attempt.'
-    $('trend').disabled = notes.length < 4
+      : 'Pin a take to compare with your next attempt.'
     this.chart(notes, comparing ? pinned.notes : [], take.hints)
     const n = notes[index]
-    const before = notes[index - 1]
-    const pair =
-      (before ? this.name(before.pitch) + ' → ' : '') + this.name(n.pitch)
+    const nearby = localTrend(notes)[index]
     $('attackDetail').innerHTML =
-      `<b>${index + 1} / ${notes.length} · ${pair}</b>
-      <span>Onset <b>${ms(n.onset)}</b></span>
-      <span>Gap <b>${ms(n.gap)}</b></span>
-      <span>Velocity <b>${n.velocity}</b></span>` +
-      (comparing && index > 0 && pinned.notes[index]
-        ? `<span>Pinned gap <b>${ms(pinned.notes[index].gap)}</b></span>`
+      `<b>${this.name(n.pitch)}</b>
+      <span>Velocity <b>${n.velocity}</b></span>
+      <span>Onset ${ms(n.onset)}</span>` +
+      (index ? `<span>Gap ${ms(n.gap)}</span>` : '') +
+      (nearby != null
+        ? `<span title="Weighted average of three neighboring gaps">Local trend ${ms(
+            nearby
+          )}</span>`
         : '')
     $('previousAttack').disabled = index === 0
     $('nextAttack').disabled = index === notes.length - 1
     $('omissions').replaceChildren(
       ...take.hints.map((h) => {
         const button = document.createElement('button')
-        button.textContent = `Attack ${
-          h.index + 1
-        } · Possible missing ${this.name(h.pitch)} · ${ms(
-          notes[h.index].gap
+        button.textContent = `Possible missing ${this.name(
+          h.pitch
         )} between repeated ${this.name(notes[h.index].pitch)} notes`
         button.onclick = () => this.inspect(h.index)
         return button
@@ -146,99 +149,120 @@ export class Microscope {
     const svg = $('attackGraph')
     const selected = this.session.index
     const count = Math.max(notes.length, reference.length)
-    const width = Math.max(scroll.clientWidth, count * 34)
-    const step = width / count
-    this.step = step
+    const width = Math.max(scroll.clientWidth, count * 30 + 10)
     $('attackArea').style.width = width + 'px'
-    const x = (i) => (i + 0.5) * step
-    const [min, max] = gapScale(notes, reference)
-    const y = (gap) => 142 - ((gap - min) / (max - min)) * 110
-    const label = (i, cy, value, bold = false) =>
-      `<text x="${x(i)}" y="${cy}" text-anchor="middle" font-weight="${
-        bold ? 700 : 500
-      }">${value}</text>`
-    const path = (values, cls) => {
-      const points = values
-        .flatMap((v, i) => (v == null ? [] : [x(i) + ',' + y(v)]))
-        .join(' ')
-      return `<polyline class="${cls}" points="${points}"/>`
-    }
-    let html = `<rect x="${step * selected + 1}" width="${
-      step - 2
-    }" height="310" rx="7" fill="#f3e8da"/>`
-    html += `<path d="M0 276H${width}" stroke="var(--line)"/>`
-    if (count > 1) {
-      for (const tick of [min, (min + max) / 2, max]) {
-        html += `<path d="M${step} ${y(tick)}H${width}" stroke="var(--line)"/>
-        <text x="${x(0)}" y="${
-          y(tick) + 4
-        }" text-anchor="middle" fill="var(--muted)" font-size="11">${tick}</text>`
-      }
-    }
-    if (reference.length) {
-      html += path(
-        reference.map((n) => n.gap),
-        'pinnedLine'
-      )
-      reference.forEach((n, i) => {
-        if (i)
-          html += `<circle cx="${x(i)}" cy="${y(
-            n.gap
-          )}" r="3" stroke="var(--sage)" fill="var(--surface)"/>`
-      })
-    }
-    if ($('trend').checked && notes.length >= 4) {
-      const trend = localTrend(notes)
-      html += path(trend, 'trendLine')
-      if (notes.length === 4)
-        html += `<circle cx="${x(2)}" cy="${y(
-          trend[2]
-        )}" r="4" fill="var(--ink)"/>`
-    }
-    html += path(
-      notes.map((n) => n.gap),
-      'actualLine'
+    const { x, y, low, high, duration, points, pinned } = timeline(
+      notes,
+      reference,
+      width
     )
-    notes.forEach((n, i) => {
-      const focus = i === selected
-      const cy = y(n.gap)
-      if (i) {
-        html += `<circle cx="${x(i)}" cy="${cy}" r="${
-          focus ? 5.7 : 4
-        }" fill="var(--accent)"/>`
-        if (hints.some((h) => h.index === i))
-          html += `<circle cx="${x(
-            i
-          )}" cy="${cy}" r="9" stroke="var(--accent)" fill="none"/>`
-      }
-      html += label(i, 18, i ? Math.round(n.gap) : '—', focus)
-      const h = (78 * n.velocity) / 127
-      const bw = Math.min(34, step * 0.52)
-      html += `<rect x="${x(i) - bw / 2}" y="${
-        276 - h
-      }" width="${bw}" height="${h}" rx="2" fill="${
-        velocityColor(n.velocity).fill
-      }"/>`
-      html += label(i, 269 - h, n.velocity, focus)
-      html += label(i, 300, this.name(n.pitch), true)
+    this.points = points
+    let html = ''
+    let ticks = ''
+    const interval = high - low > 70 ? 20 : 10
+    for (
+      let v = Math.ceil(low / interval) * interval;
+      v <= Math.min(high, 127);
+      v += interval
+    ) {
+      ticks += `<text x="24" y="${y(v) + 4}" text-anchor="end">${v}</text>`
+      html += `<path d="M0 ${y(v)}H${width}" stroke="var(--line)"/>`
+    }
+    $('velocityTicks').innerHTML = ticks
+    const step =
+      [10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000, 10000].find(
+        (d) => x(d) - x(0) >= 60
+      ) ?? 20000
+    for (let t = 0; t <= duration; t += step) {
+      html += `<path d="M${x(t)} 280v5" stroke="var(--muted)"/>
+        <text class="timeTick" x="${x(t)}" y="302" text-anchor="middle">${t}${
+        t === 0 ? ' ms' : ''
+      }</text>`
+    }
+    const trace = (series, cls) =>
+      series.length > 1
+        ? `<polyline class="${cls}" points="${series
+            .map((p) => p.x + ',' + p.y)
+            .join(' ')}"/>`
+        : ''
+    html += trace(pinned, 'pinnedLine')
+    for (const p of pinned) {
+      html += `<circle cx="${p.x}" cy="${p.y}" r="6.5" stroke="var(--sage)" fill="var(--surface)"/>`
+    }
+    const focus = points[selected]
+    html += `<path d="M${focus.x} ${focus.y}V280" stroke="var(--accent)" stroke-opacity=".5" stroke-dasharray="3 4"/>`
+    html += trace(points, 'actualLine')
+    points.forEach((p, i) => {
+      const color = velocityColor(notes[i].velocity).fill
+      const ring = i === selected || hints.some((h) => h.index === i)
+      if (ring)
+        html += `<circle cx="${p.x}" cy="${p.y}" r="9" stroke="var(--accent)" fill="none"/>`
+      html += `<circle data-index="${i}" cx="${p.x}" cy="${p.y}" r="5" fill="${color}" stroke="#774732" stroke-width=".7"/>`
     })
+
+    // Move labels, never measured points. Give the selected note first choice.
+    const labels = []
+    const order = [
+      selected,
+      ...points.map((_, i) => i).filter((i) => i !== selected),
+    ]
+    for (const i of order) {
+      const p = points[i]
+      const pitch = this.name(notes[i].pitch)
+      const half = pitch.length * 4 + 3
+      const side = [points[i - 1], points[i + 1]].some((q) => q && q.y < p.y)
+        ? 1
+        : -1
+      let cy
+      for (const delta of [17, -17, 34, -34, 51, -51, 68, -68]) {
+        const trial = p.y + side * delta
+        if (trial < 9 || trial > 275) continue
+        if (
+          points.some(
+            (q) => Math.abs(p.x - q.x) < half + 5 && Math.abs(trial - q.y) < 13
+          )
+        )
+          continue
+        if (
+          labels.some(
+            (q) =>
+              Math.abs(p.x - q.x) < half + q.half && Math.abs(trial - q.y) < 16
+          )
+        )
+          continue
+        cy = trial
+        break
+      }
+      if (cy == null) continue
+      labels.push({ x: p.x, y: cy, half })
+      if (Math.abs(cy - p.y) > 20) {
+        const sign = Math.sign(cy - p.y)
+        html += `<path d="M${p.x} ${p.y + sign * 10}V${
+          cy - sign * 8
+        }" stroke="var(--line)"/>`
+      }
+      html += `<text class="pitchLabel" data-index="${i}" x="${p.x}" y="${
+        cy + 4
+      }" text-anchor="middle" font-weight="${
+        i === selected ? 700 : 500
+      }">${pitch}</text>`
+    }
     svg.innerHTML = html
     svg.setAttribute(
       'aria-label',
       notes
         .map(
-          (n, i) =>
+          (n) =>
             this.name(n.pitch) +
-            ', ' +
-            (i ? ms(n.gap) + ' after previous note' : 'first note') +
+            ', onset ' +
+            ms(n.onset) +
             ', velocity ' +
             n.velocity
         )
         .join('. ')
     )
-    const left = step * selected
-    if (left < scroll.scrollLeft) scroll.scrollLeft = left
-    if (left + step > scroll.scrollLeft + scroll.clientWidth)
-      scroll.scrollLeft = left + step - scroll.clientWidth
+    if (focus.x - 20 < scroll.scrollLeft) scroll.scrollLeft = focus.x - 20
+    if (focus.x + 20 > scroll.scrollLeft + scroll.clientWidth)
+      scroll.scrollLeft = focus.x + 20 - scroll.clientWidth
   }
 }

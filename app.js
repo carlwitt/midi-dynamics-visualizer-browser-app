@@ -1,4 +1,4 @@
-import { Microscope } from './microscope.js?v=e609c8eca6f7'
+import { Microscope } from './microscope.js?v=80d5a7499234'
 import { MIDI_SERVICE, openBluetoothMidi } from './ble-midi.mjs?v=cf674228490a'
 import { Notes } from './notes.mjs?v=539c902f28db'
 import {
@@ -7,16 +7,16 @@ import {
   renderNotes,
   status,
   checkSupport,
-} from './view.js?v=b0acf4eea5dc'
+} from './view.js?v=8e2db0717021'
 const microscope = new Microscope(name)
 const hints = {
   ornament:
-    'Each column is one attack. A descending line means acceleration. Select a column to inspect the transition.',
+    'Closer spacing means faster playing. Higher points mean harder strikes. Select a point to inspect it.',
   velocity:
     'Bar height shows velocity from 1 to 127. Stripes mark notes held by the pedal.',
   timing:
     'Each dot shows when a note started. A vertical line of dots means the notes landed together.',
-  roll: 'Taller peaks mean harder strikes. The line follows the held key, then turns dashed under sustain.',
+  roll: 'Thicker lines mean harder strikes. Dashes show pedal sustain after key release.',
 }
 let mode
 function setMode(selected) {

@@ -19,7 +19,7 @@ Notes within 160 ms of the first strike form a chord. Repeating a key on the sam
 
 Timing uses Web MIDI event timestamps or the keyboard’s embedded Bluetooth LE MIDI timestamps. Keyboard scanning, transport and timestamp resolution can affect the measurements.
 
-**Piano roll** shows the last six seconds of playing. Higher pitches appear higher up. Each strike creates a ridge on its pitch line. Peak height uses the same 10–100 range as the velocity colors. The line underneath tracks key duration, with a dashed extension for pedal sustain. The shape is generated from MIDI events, not sampled audio. Toggle **Show velocities** to hide or reveal the exact numbers. Hover over a note for its pitch, velocity and MIDI channel.
+**Piano roll** shows the last six seconds of playing. Higher pitches appear higher up. A straight line runs from key press to release, with a dashed extension for pedal sustain. Thicker lines indicate higher velocities using the same 10–100 range as the velocity colors. Toggle **Show velocities** to hide or reveal the exact numbers. Hover over a note for its pitch, velocity and MIDI channel.
 
 **Pause roll** freezes the displayed passage while MIDI input continues. **Resume live** jumps to the latest six seconds. Switching modes retains recent notes. Reset clears the three live views.
 
@@ -27,10 +27,10 @@ Timing uses Web MIDI event timestamps or the keyboard’s embedded Bluetooth LE 
 
 Choose the microscope and play the ornament on its own. Every MIDI note-on with positive velocity counts, including accompaniment. Releases and pedal events are ignored. A pause of 400 ms between attacks holds the result for review. The next strike starts a new take. A continuous run splits after 256 attacks.
 
-- Each column represents one attack in order. The upper number is the gap since the preceding attack, in milliseconds. The first attack has no gap. A downward slope shows acceleration. A zigzag can indicate that one direction of the trill takes longer.
-- Velocity appears under the same attack. Select a column or use the arrows to see the transition, onset from the start, gap and velocity. Timing labels are rounded to whole milliseconds on the graph and tenths in the detail view.
-- **Local trend** draws a dotted curve using each gap and its two neighbors with weights 1, 2, 1. This preserves a steady acceleration while reducing alternating long and short gaps. The original measurements remain visible.
-- **Pin take** overlays its timing as a dashed line. Takes align by attack number, so check the note sequence if one take skips a note. The scale adapts to both takes. No tempo or regularity target is imposed.
+- Each point is a note start. Time in milliseconds runs left to right. Velocity increases upward. The point label is the pitch. Narrower horizontal spacing shows acceleration.
+- Select a point or its label, or step through successive attacks with the arrows, to see velocity, onset and the preceding gap. For crowded or simultaneous attacks, arrow navigation gives access to every note.
+- The selected note’s **Local trend** is the average of its gap and the two neighboring gaps with weights 1, 2, 1. It appears when both neighbors exist.
+- **Pin take** overlays the reference as a dashed line with hollow markers. Both takes begin at 0 ms and share one velocity scale. No time stretching is applied.
 - A repeated pitch in an alternating pattern with a gap 1.6 to 2.6 times the median nearby gap can indicate a missing attack. A ring marks it for inspection. This is a clue only. MIDI cannot establish whether a key failed to register or what you intended.
 - The latest take, ten previous takes and any older pin stay in memory until you clear them or reload the page. Other practice modes do not add takes.
 
@@ -43,7 +43,7 @@ Run `python3 -m http.server 8765 --bind 127.0.0.1` from the repository root and 
 - `ble-midi.mjs` connects to the Bluetooth LE MIDI service and decodes MIDI notifications.
 - `notes.mjs` tracks notes and pedal state per channel.
 - `palette.mjs` defines the shared velocity colors.
-- `roll.js` handles scrolling, labels and pause. `ridges.mjs` draws the contours.
+- `roll.js` handles scrolling, labels and pause. `roll-mark.mjs` calculates visible duration, sustain and thickness.
 - `ornament.mjs` groups and analyzes attacks. `microscope.js` handles recording, take selection and chart interaction.
 - `view.js` renders the chart, keyboard, and browser diagnostics.
 

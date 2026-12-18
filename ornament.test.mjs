@@ -1,6 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { OrnamentSession, localTrend, gapScale } from './ornament.mjs'
+import {
+  OrnamentSession,
+  localTrend,
+  velocityScale,
+  timeline,
+} from './ornament.mjs'
 function play(session, pitches, gaps, start = 0) {
   let time = start
   pitches.forEach((p, i) => {
@@ -104,14 +109,23 @@ test('pin survives history rotation, old takes are selectable and retries follow
   assert.equal(s.choices.length, 11)
 })
 
-test('gap scale includes both takes and magnifies rapid changes without amplifying tiny fluctuations', () => {
+test('microscope positions reflect true onsets and velocity, including coincidences', () => {
   const s = new OrnamentSession()
-  const a = play(s, [60, 62, 60], [55, 60])
-  const b = play(s, [60, 62, 60], [0, 185])
-  const [min, max] = gapScale(a.notes, [])
-  assert.equal(max - min, 60)
-  assert.ok(min < 55 && max > 60)
-  const [low, high] = gapScale(a.notes, b.notes)
-  assert.equal(low, 0)
-  assert.ok(high >= 185)
+  const a = play(s, [60, 62, 60, 62], [120, 60, 0])
+  const layout = timeline(a.notes, [], 640)
+  const [p, q, r, t] = layout.points
+  assert.equal(q.x - p.x, 2 * (r.x - q.x))
+  assert.equal(t.x, r.x)
+  assert.ok(p.y < q.y)
+  assert.equal(layout.high - layout.low, 40)
+})
+test('pins use the same time and velocity axes even with a missing note', () => {
+  const s = new OrnamentSession()
+  const a = play(s, [60, 62, 60], [80, 80])
+  const b = play(s, [60, 60], [160])
+  b.notes[1].velocity = a.notes[2].velocity
+  const layout = timeline(a.notes, b.notes, 340)
+  assert.deepEqual(layout.points[2], layout.pinned[1])
+  const [low, high] = velocityScale([{ velocity: 1 }], [{ velocity: 127 }])
+  assert.ok(low <= 1 && high >= 127)
 })

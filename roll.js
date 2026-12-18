@@ -1,4 +1,4 @@
-import { drawRidges } from './ridges.mjs?v=026dfffd086d'
+import { rollMark } from './roll-mark.mjs?v=fea5a314d354'
 import { ROLL_MS } from './notes.mjs?v=539c902f28db'
 
 const $ = (id) => document.getElementById(id)
@@ -117,7 +117,6 @@ export class PianoRoll {
       this.drawRows(range)
     }
     $('rollEmpty').hidden = !!notes.length
-    drawRidges($('ridges'), notes, now, range, width, height)
     const cutoff = now - ROLL_MS
     for (const [note, bar] of this.bars) {
       if (!this.paused && note.end != null && note.end <= cutoff) {
@@ -146,9 +145,9 @@ export class PianoRoll {
         area.prepend(bar)
         this.bars.set(key, bar)
       }
-      const start = Math.max(note.start, cutoff)
-      const end = note.end ?? now
-      const duration = Math.max(0, end - start)
+      const { end, duration, keyFraction, thickness } = rollMark(note, now)
+      bar.style.setProperty('--key-end', keyFraction * 100 + '%')
+      bar.style.setProperty('--thickness', thickness * 100 + '%')
       bar.style.top = (100 * (range.high - note.pitch)) / range.rows + '%'
       bar.style.height = 100 / range.rows + '%'
       bar.style.right = percent(now - end)
@@ -159,6 +158,13 @@ export class PianoRoll {
         height / range.rows < 13 ||
         x < 26 ||
         x + 28 > (nextLabel.get(note.pitch) ?? Infinity)
+      label.classList.toggle('outside', (width * duration) / ROLL_MS < 28)
+      label.classList.toggle(
+        'inverted',
+        (width * duration) / ROLL_MS >= 28 &&
+          (height / range.rows) * thickness >= 12 &&
+          keyFraction === 1
+      )
       if (!label.hidden) nextLabel.set(note.pitch, x)
     }
   }

@@ -69,11 +69,15 @@ function receive(data, time, rollTime) {
   }
   return changed
 }
-function reset() {
-  microscope.finish()
+function resetMatrix() {
   clearTimeout(matrixTimer)
   matrix = new ChordMatrix()
   if (mode === 'timing') renderMatrix(matrix)
+}
+$('resetMatrix').onclick = resetMatrix
+function reset() {
+  microscope.finish()
+  resetMatrix()
   state = new Notes()
   render()
 }

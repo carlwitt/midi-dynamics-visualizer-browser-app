@@ -21,7 +21,7 @@ Notes within 160 ms of the first strike form a chord. Repeating a key on the sam
 
 - Each chord's core is its median onset. For an even number of notes, the core is halfway between the two middle onsets. A difference under 8 ms counts as on time, 8 ms up to 16 ms as early or late, and 16 ms or more as very early or very late. The calculation uses unrounded timestamps.
 - Each take ranks the notes from lowest to highest, starting at 1. Changing keys or transposing a chord keeps those ranks comparable. Chords of different sizes have separate totals. Once you have played more than one size, use the size menu to review another group.
-- Only chords of two or more notes played in Chord timing count. Switching modes preserves totals. **Reset**, changing MIDI inputs or reloading the page clears them.
+- Only chords of two or more notes played in Chord timing count. Switching modes preserves totals. **Reset matrix** clears all chord sizes and keeps the latest chord visible. The main **Reset** button, changing MIDI inputs or reloading the page also clears the matrix.
 
 Timing uses Web MIDI event timestamps or the keyboard’s embedded Bluetooth LE MIDI timestamps. Keyboard scanning, transport and timestamp resolution can affect the measurements.
 

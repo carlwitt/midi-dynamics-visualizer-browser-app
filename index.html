@@ -3,7 +3,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Keyweight · MIDI piano practice</title>
-  <link rel="stylesheet" href="./style.css?v=60ebbc3e3141" />
+  <link rel="stylesheet" href="./style.css?v=643d0aadd67f" />
   <header>
     <strong>
       <svg
@@ -106,12 +106,17 @@
         <div id="matrix">
           <div class="matrixHeader">
             <h2 id="matrixTitle">Early / late</h2>
-            <span id="matrixTakes"></span>
-            <select
-              id="matrixSize"
-              aria-label="Chord size to review"
-              hidden
-            ></select>
+            <div class="matrixTools">
+              <select
+                id="matrixSize"
+                aria-label="Chord size to review"
+                hidden
+              ></select>
+              <span id="matrixTakes"></span>
+              <button id="resetMatrix" title="Clear takes for all chord sizes">
+                Reset matrix
+              </button>
+            </div>
           </div>
           <div class="matrixScroll">
             <table aria-labelledby="matrixTitle" aria-describedby="matrixKey">
@@ -357,5 +362,5 @@
       Bars show how hard you struck each key, from 1 to 127.
     </footer>
   </main>
-  <script type="module" src="./app.js?v=fb17209b5c71"></script>
+  <script type="module" src="./app.js?v=dd56336b84f5"></script>
 </html>

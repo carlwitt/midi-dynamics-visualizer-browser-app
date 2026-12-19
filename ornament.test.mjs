@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {
   OrnamentSession,
   timeline,
+  timeWindow,
   pitchWindow,
   pitchTraces,
   traceHints,
@@ -229,49 +230,55 @@ test('live focus tolerates one incoming melody note, then settles to the exact 8
   assert.equal(wider.low, 42)
 })
 
-function scaled(gaps, gain, start = 0) {
-  const notes = [{ pitch: 60, onset: start }]
-  for (const gap of gaps)
-    notes.push({
-      pitch: notes.length % 2 ? 62 : 60,
-      onset: notes.at(-1).onset + gap,
-    })
-  const layout = timeline(notes, [], 1048, 0, { gain })
-  const widths = layout.points.slice(1).map((p, i) => p.x - layout.points[i].x)
-  return { ...layout, widths }
-}
-test('timing sensitivity expands slight changes geometrically around the median', () => {
-  const gaps = [80, 80, 84, 76, 80]
-  let previous = 1
-  for (const gain of [1, 3, 6, 12]) {
-    const { widths } = scaled(gaps, gain)
-    const ratio = widths[2] / widths[0]
-    assert.ok(ratio > previous)
-    assert.ok(widths[3] / widths[0] < 1 / previous)
-    if (gain === 1) assert.ok(Math.abs(ratio - 1.05) < 1e-10)
-    if (gain === 6) assert.ok(ratio > 1.33 && ratio < 1.35)
-    previous = ratio
+test('all onset gaps remain proportional in real time, including unisons and pauses', () => {
+  const notes = [0, 80, 80, 80.1, 164.1, 1564.1].map((onset) => ({
+    onset,
+    pitch: 60,
+  }))
+  const { points } = timeline(notes, [], 1048)
+  const widths = points.slice(1).map((p, i) => p.x - points[i].x)
+  for (const [i, gap] of [80, 0, 0.1, 84, 1400].entries())
+    assert.ok(Math.abs(widths[i] / widths[0] - gap / 80) < 1e-10)
+  assert.equal(points.at(-1).x, 1024)
+})
+
+test('zoom fits both boundaries of a short selection and keeps the pin on the same clock', () => {
+  const notes = [0, 300, 300, 325, 400, 400, 500].map((onset, i) => ({
+    onset,
+    pitch: 60 + i,
+  }))
+  const reference = [280, 300, 325, 400, 410].map((onset) => ({
+    onset,
+    pitch: 67,
+  }))
+  const view = { notes, reference, split: 62 }
+  const zoom = { start: 300, end: 400 }
+  const part = timeWindow(view, zoom)
+  assert.deepEqual(part.notes, notes.slice(1, 6))
+  assert.deepEqual(part.reference, reference.slice(1, 4))
+  assert.equal(part.split, view.split)
+  for (const width of [250, 900]) {
+    const { points, pinned, duration } = timeline(
+      part.notes,
+      part.reference,
+      width,
+      500,
+      { zoom }
+    )
+    assert.equal(duration, 100)
+    assert.equal(points[0].x, 24)
+    assert.equal(points[2].x, 24 + (width - 48) / 4)
+    assert.equal(points.at(-1).x, width - 24)
+    assert.deepEqual(
+      pinned.map((p) => p.x),
+      [24, points[2].x, width - 24]
+    )
   }
+  assert.equal(timeWindow(view, null), view)
+  assert.equal(notes.length, 7)
 })
-test('equal spacing stays equal and the scale anchors the first and last onset', () => {
-  for (const gain of [1, 3, 6, 12]) {
-    const { widths, x } = scaled([80, 80, 80, 80, 80], gain, 100)
-    assert.ok(widths.every((w) => Math.abs(w - 160) < 1e-9))
-    assert.equal(x(100), 224)
-    assert.equal(x(500), 1024)
-    assert.equal(x(50), 124)
-  }
-})
-test('simultaneous notes, tiny gaps and extreme slowdowns keep their order and true times', () => {
-  const { points, widths, x } = scaled([0, 80, 0.1, 80, 1400, 80, 160, 80], 12)
-  assert.equal(points[0].x, points[1].x)
-  assert.ok(widths.slice(1).every((w) => w > 0 && Number.isFinite(w)))
-  assert.ok(widths[4] / widths[1] <= (3 * 1400) / 80 + 1e-9)
-  assert.ok(widths[6] / widths[1] > 5)
-  assert.ok(x(80.1) < x(160.1))
-  assert.equal(scaled([0, 0], 12).points[1].x, 24)
-})
-test('both hands, pinned notes and intermediate ticks share the trill timing scale', () => {
+
+test('both hands and pinned notes share the same real-time scale', () => {
   const upper = [0, 80, 164, 244, 324].map((onset, i) => ({
     pitch: 72 + (i % 2),
     onset,
@@ -279,10 +286,9 @@ test('both hands, pinned notes and intermediate ticks share the trill timing sca
   const lower = [40, 122, 164].map((onset) => ({ pitch: 44, onset }))
   const all = [...lower, ...upper].sort((a, b) => a.onset - b.onset)
   const { x, points, pinned } = timeline(all, lower, 640, 0, {
-    gain: 6,
     split: 58,
   })
-  const solo = timeline(upper, [], 640, 0, { gain: 6 })
+  const solo = timeline(upper, [], 640)
   for (const n of all) assert.equal(x(n.onset), solo.x(n.onset))
   assert.ok(Math.abs(x(122) - (x(80) + x(164)) / 2) < 1e-9)
   assert.equal(pinned[1].x, x(122))
@@ -321,7 +327,6 @@ test('pitch focus keeps the correct strike velocities for the current take and i
     [21, 87]
   )
   const layout = timeline(view.notes, view.reference, 500, 0, {
-    gain: 6,
     split: view.split,
   })
   assert.deepEqual(layout.points, layout.pinned)

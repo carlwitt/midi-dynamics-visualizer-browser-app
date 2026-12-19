@@ -13,7 +13,7 @@ const note = (onset, pitch = 60, channel = 2, duration = 65) => ({
   duration,
 })
 
-test('selection snaps on the warped chart, includes chords and cuts overlapping holds', () => {
+test('selection snaps on the zoomed chart, includes chords and cuts overlapping holds', () => {
   const notes = [
     note(0),
     note(85, 62),
@@ -22,7 +22,7 @@ test('selection snaps on the warped chart, includes chords and cuts overlapping 
     note(265, 62),
     note(350),
   ]
-  const { x } = timeline(notes, [], 900, 0, { gain: 12 })
+  const { x } = timeline(notes, [], 900, 0, { zoom: { start: 85, end: 265 } })
   assert.equal(nearestOnset(notes, x, x(180) - 1), 180)
   const part = playbackNotes(notes, { start: 180, end: 265 })
   assert.deepEqual(

@@ -920,7 +920,7 @@ footer {
 }
 .traceHeading {
   font-size: 13px;
-  margin: 4px 0;
+  margin: 4px 0 12px;
 }
 #reference {
   color: var(--sage);
@@ -1042,8 +1042,6 @@ footer {
 
 .pitchFocus,
 .pitchBounds,
-.timingControl,
-#timingScale,
 #focusModes {
   display: flex;
   align-items: center;
@@ -1052,27 +1050,25 @@ footer {
   flex-wrap: wrap;
   gap: 8px 14px;
 }
-#timingScale,
 #focusModes {
   padding: 3px;
   background: var(--paper);
   border-radius: 9px;
 }
-#ornamentPlot :is(#focusModes, #timingScale) button {
+#ornamentPlot #focusModes button {
   padding: 6px 10px;
   border: 0;
   color: var(--muted);
   background: transparent;
   border-radius: 6px;
 }
-#ornamentPlot :is(#focusModes, #timingScale) button:hover {
+#ornamentPlot #focusModes button:hover {
   color: var(--accent);
 }
-#ornamentPlot :is(#focusModes, #timingScale) button[aria-pressed='true'] {
+#ornamentPlot #focusModes button[aria-pressed='true'] {
   color: var(--surface);
   background: var(--sage);
 }
-.timingControl,
 .pitchBounds {
   gap: 7px;
 }
@@ -1088,7 +1084,7 @@ footer {
     order: 1;
     flex-basis: 100%;
   }
-  #ornamentPlot :is(#focusModes, #timingScale) button {
+  #ornamentPlot #focusModes button {
     padding-inline: 8px;
   }
 }

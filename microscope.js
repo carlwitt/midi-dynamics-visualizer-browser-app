@@ -2,12 +2,13 @@ import {
   OrnamentSession,
   SILENCE_MS,
   timeline,
+  timeWindow,
   pitchWindow,
   pitchTraces,
   traceHints,
-} from './ornament.mjs?v=644237e88fb9'
+} from './ornament.mjs?v=b0c16b1917d9'
 import { MidiPlayer } from './midi-playback.mjs?v=d8f3955cd0f2'
-import { playbackNotes, nearestOnset } from './selection.mjs?v=b49bc05461bf'
+import { playbackNotes, nearestOnset } from './selection.mjs?v=765c331fe17b'
 import { TakePlayer } from './playback.mjs?v=f36d48a08132'
 import { dotColor } from './palette.mjs?v=6f50af3a002b'
 const $ = (id) => document.getElementById(id)
@@ -54,7 +55,6 @@ function stems(points, indices, cls) {
 
 export class Microscope {
   session = new OrnamentSession()
-  gain = 6
   constructor(name) {
     this.name = name
     this.onState = (state) => this.showPlayer(state)
@@ -95,18 +95,13 @@ export class Microscope {
     $('clearTakes').onclick = () => {
       this.player.stop()
       this.visibleNotes = []
+      this.chartNotes = []
       this.playNotes = []
       this.drag = null
       this.lastTake = null
       clearTimeout(this.timer)
       this.session = new OrnamentSession()
       this.draw()
-    }
-    for (const button of $('timingScale').children) {
-      button.onclick = () => {
-        this.gain = Number(button.dataset.gain)
-        this.draw()
-      }
     }
     for (const button of $('focusModes').children) {
       button.onclick = () => {
@@ -127,7 +122,6 @@ export class Microscope {
     $('previousTake').onclick = () => this.browse(1)
     $('nextTake').onclick = () => this.browse(-1)
     document.addEventListener('keydown', (e) => {
-      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
       if (
         $('ornamentPlot').hidden ||
         !this.session.selected ||
@@ -137,9 +131,23 @@ export class Microscope {
         e.metaKey ||
         e.shiftKey ||
         e.target.isContentEditable ||
-        e.target.matches?.('input, textarea, select:not(#takes)')
+        e.target.matches?.('textarea, input:not([type="range"])')
       )
         return
+      if (e.code === 'Space' || e.key === ' ') {
+        if (
+          this.session.recording ||
+          $('playTake').disabled ||
+          e.target.matches?.('select, summary') ||
+          e.target.closest?.('header, .connection')
+        )
+          return
+        e.preventDefault()
+        if (!e.repeat) $('playTake').click()
+        return
+      }
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+      if (e.target.matches?.('input, select:not(#takes)')) return
       e.preventDefault()
       this.browse(e.key === 'ArrowLeft' ? 1 : -1)
     })
@@ -153,15 +161,27 @@ export class Microscope {
     const scroll = $('attackScroll')
     const at = (clientX) =>
       nearestOnset(
-        this.visibleNotes,
+        this.chartNotes,
         this.timeX,
         clientX - graph.getBoundingClientRect().left
       )
+    $('zoomSelection').onclick = () => {
+      const take = this.session.selected
+      if (!take?.region || this.session.recording) return
+      take.zoom = take.zoom ? null : take.region
+      this.draw()
+      if (!take.zoom) {
+        const center = (take.region.start + take.region.end) / 2
+        scroll.scrollLeft = this.timeX(center) - scroll.clientWidth / 2
+      }
+      scroll.focus({ preventScroll: true })
+    }
     const clear = () => {
       if (!this.session.selected?.region) return
       this.player.stop()
       this.session.selected.region = null
-      this.updateSelection()
+      this.session.selected.zoom = null
+      this.draw()
     }
     $('clearRegion').onclick = clear
     const select = (a, b) => {
@@ -176,7 +196,7 @@ export class Microscope {
         !e.isPrimary ||
         e.button !== 0 ||
         this.session.recording ||
-        !this.visibleNotes.length
+        !this.chartNotes.length
       )
         return
       e.preventDefault()
@@ -218,12 +238,13 @@ export class Microscope {
     }
     scroll.onkeydown = (e) => {
       const take = this.session.selected
-      if (!take || this.session.recording || !this.visibleNotes.length) return
+      if (!take || this.session.recording) return
       if (e.key === 'Escape') return clear()
+      if (!this.chartNotes.length) return
       if (!e.shiftKey || !['ArrowLeft', 'ArrowRight'].includes(e.key)) return
       e.preventDefault()
       this.player.stop()
-      const times = [...new Set(this.visibleNotes.map((n) => n.onset))]
+      const times = [...new Set(this.chartNotes.map((n) => n.onset))]
       const right = e.key === 'ArrowRight'
       const edge = right ? times[0] : times.at(-1)
       const start = take.region?.start ?? edge
@@ -242,9 +263,17 @@ export class Microscope {
     const overlay = $('playRegion')
     this.playNotes = playbackNotes(this.visibleNotes, region)
     if (this.player.state === 'idle')
-      $('playTake').title = region ? 'Play selection' : 'Play visible notes'
+      $('playTake').title = region
+        ? 'Play selection (Space)'
+        : 'Play visible notes (Space)'
     $('playTake').disabled = this.session.recording || !this.playNotes.length
-    $('clearRegion').hidden = overlay.hidden = !region
+    const zoom = $('zoomSelection')
+    zoom.textContent = take.zoom ? 'Show full take' : 'Zoom to selection'
+    zoom.disabled =
+      !take.zoom &&
+      (!region || region.start === region.end || !this.playNotes.length)
+    $('clearRegion').hidden = !region
+    overlay.hidden = !region || take.zoom === region
     if (region) {
       const x = this.timeX(region.start)
       overlay.style.left = x - 7 + 'px'
@@ -290,7 +319,9 @@ export class Microscope {
     const label = playing ? 'Pause' : state === 'paused' ? 'Resume' : 'Play'
     $('playTake').querySelector('span').textContent = label
     $('playTake').title =
-      label + (this.session.selected?.region ? ' selection' : ' visible notes')
+      label +
+      (this.session.selected?.region ? ' selection' : ' visible notes') +
+      ' (Space)'
     $('playTake')
       .querySelector('path')
       .setAttribute(
@@ -386,12 +417,7 @@ export class Microscope {
     $('pinTake').setAttribute('aria-pressed', String(pinned === take))
     $('reference').hidden = !comparing
     $('reference').textContent = comparing ? 'Take ' + pinned.id : ''
-    for (const button of $('timingScale').children)
-      button.setAttribute(
-        'aria-pressed',
-        String(Number(button.dataset.gain) === this.gain)
-      )
-    $('takeHelp').textContent = 'Drag across notes to select playback.'
+    $('takeHelp').textContent = 'Drag to select. Space plays or pauses.'
     const reference = comparing ? pinned.notes : []
     const previous = recording && take === this.lastTake ? this.liveRange : null
     const view = pitchWindow(notes, reference, take.focus, previous)
@@ -399,9 +425,10 @@ export class Microscope {
       recording && view.mode === 'auto' && notes.length >= 5
         ? { low: view.low, high: view.high }
         : null
-    if (comparing && !view.reference.length)
+    const chartView = timeWindow(view, take.zoom)
+    if (comparing && !chartView.reference.length)
       $('reference').textContent += ' outside range'
-    // A redraw or timing change can keep playing. A different selection
+    // A redraw or zoom can keep playing. A different selection
     // must never leave the old passage sounding under the new chart.
     if (
       this.player.state !== 'idle' &&
@@ -410,10 +437,13 @@ export class Microscope {
         view.notes.some((n, i) => n !== this.visibleNotes[i]))
     )
       this.player.stop()
+    // Playback needs the next onset outside the zoom to clip long holds.
+    // Pointer and keyboard selection can only snap to dots on screen.
     this.visibleNotes = view.notes
+    this.chartNotes = chartView.notes
     if (take !== this.lastTake) $('playError').hidden = true
     this.drawFocus(view, notes.length - view.notes.length)
-    this.chart(view, notes, reference)
+    this.chart(chartView, notes, reference, take.zoom)
     this.updateSelection()
   }
 
@@ -438,16 +468,18 @@ export class Microscope {
     $('hiddenNotes').textContent = hidden ? hidden + ' hidden' : ''
   }
 
-  chart({ notes, reference, split, pinSplit }, allNotes, allReference) {
+  chart({ notes, reference, split, pinSplit }, allNotes, allReference, zoom) {
     const scroll = $('attackScroll')
     const svg = $('attackGraph')
-    // Keep the full take in view when changing pitch or timing focus.
+    // Fit a zoomed interval to the viewport, including on narrow screens.
     const count = Math.max(allNotes.length, allReference.length)
     const fullDuration = Math.max(
       allNotes.at(-1).onset,
       allReference.at(-1)?.onset ?? 0
     )
-    const width = Math.max(scroll.clientWidth, count * 10 + 48)
+    const width = zoom
+      ? scroll.clientWidth
+      : Math.max(scroll.clientWidth, count * 10 + 48)
     const area = $('attackArea')
     area.style.width = width + 'px'
     area.classList.toggle('overflowing', width > scroll.clientWidth)
@@ -456,7 +488,7 @@ export class Microscope {
       reference,
       width,
       fullDuration,
-      { gain: this.gain, split }
+      { zoom, split }
     )
     this.timeX = x
     $('playhead').style.height = $('playRegion').style.height = height + 'px'

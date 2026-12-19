@@ -3,7 +3,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Keyweight · MIDI piano practice</title>
-  <link rel="stylesheet" href="./style.css?v=643d0aadd67f" />
+  <link rel="stylesheet" href="./style.css?v=72623e352a4f" />
   <header>
     <strong>
       <svg
@@ -223,36 +223,9 @@
               </div>
               <span id="hiddenNotes"></span>
             </div>
-            <div
-              class="timingControl"
-              role="group"
-              aria-label="Timing sensitivity"
-            >
-              <span>Timing</span>
-              <div id="timingScale">
-                <button data-gain="1" title="Show true elapsed time">
-                  Real time
-                </button>
-                <button
-                  data-gain="3"
-                  title="Magnify small timing changes threefold"
-                >
-                  3×
-                </button>
-                <button
-                  data-gain="6"
-                  title="Magnify small timing changes sixfold"
-                >
-                  6×
-                </button>
-                <button
-                  data-gain="12"
-                  title="Magnify small timing changes twelvefold"
-                >
-                  12×
-                </button>
-              </div>
-            </div>
+            <button type="button" id="zoomSelection" disabled>
+              Zoom to selection
+            </button>
           </div>
           <div class="timelineFrame">
             <svg
@@ -265,7 +238,7 @@
               id="attackScroll"
               tabindex="0"
               role="group"
-              aria-label="Pitch over time. Drag across notes to select playback. Left and right switch takes. Escape clears the selection."
+              aria-label="Pitch over time. Drag across notes to select playback or zoom. Space plays or pauses. Left and right switch takes. Escape clears the selection."
             >
               <div id="attackArea">
                 <div id="playRegion" hidden aria-hidden="true"></div>
@@ -280,7 +253,8 @@
                 id="playTake"
                 type="button"
                 disabled
-                title="Play visible notes"
+                aria-keyshortcuts="Space"
+                title="Play visible notes (Space)"
               >
                 <svg
                   width="12"
@@ -362,5 +336,5 @@
       Bars show how hard you struck each key, from 1 to 127.
     </footer>
   </main>
-  <script type="module" src="./app.js?v=dd56336b84f5"></script>
+  <script type="module" src="./app.js?v=cb3788cf3370"></script>
 </html>

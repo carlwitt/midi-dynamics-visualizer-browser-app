@@ -1,5 +1,4 @@
-// Snap in display coordinates, including when timing magnification is on.
-// Store real onsets so a selection survives resizing or changing the scale.
+// Snap in chart pixels and store real onsets across zoom and resize.
 export function nearestOnset(notes, x, pixel) {
   return notes.reduce((nearest, n) =>
     Math.abs(x(n.onset) - pixel) < Math.abs(x(nearest.onset) - pixel)

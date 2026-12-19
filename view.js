@@ -57,6 +57,43 @@ function renderTiming(chord) {
     .join('')
 }
 
+export function renderMatrix(matrix) {
+  const { takes, sizes, rows } = matrix.snapshot()
+  const select = $('matrixSize')
+  if (select.dataset.sizes !== sizes.join(',')) {
+    select.replaceChildren(...sizes.map((n) => new Option(n + ' notes', n)))
+    select.dataset.sizes = sizes.join(',')
+  }
+  select.value = matrix.size
+  select.hidden = sizes.length < 2
+  $('matrixTakes').textContent = takes + (takes === 1 ? ' take' : ' takes')
+  $('matrixEmpty').hidden = takes > 0
+  $('timingPlot').style.setProperty('--ranks', rows.length || 4)
+  const cell = (count) => {
+    const title = count + ' of ' + takes + (takes === 1 ? ' take' : ' takes')
+    if (!count) return `<td title="${title}" aria-label="0%"></td>`
+    const share = count / takes
+    const percent = Math.round(share * 100)
+    const label = !percent
+      ? '&lt;1%'
+      : percent === 100 && count < takes
+      ? '&gt;99%'
+      : percent + '%'
+    // Keep contrast high on either side of the text color switch.
+    const frequent = share >= 0.65
+    const weight = Math.round(frequent ? 50 + 50 * share : 8 + 65 * share)
+    return `<td title="${title}" style="--weight:${weight}%" class="${
+      frequent ? 'frequent' : ''
+    }">${label}</td>`
+  }
+  $('matrixRows').innerHTML = rows
+    .map(
+      (row, i) =>
+        `<tr><th scope="row">${i + 1}</th>${row.map(cell).join('')}</tr>`
+    )
+    .join('')
+}
+
 const roll = new PianoRoll(name)
 
 export function renderNotes(state, connected, mode) {

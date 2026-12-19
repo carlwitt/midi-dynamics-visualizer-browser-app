@@ -1,13 +1,15 @@
 import { Microscope } from './microscope.js?v=079a705c8595'
 import { MIDI_SERVICE, openBluetoothMidi } from './ble-midi.mjs?v=93354c56c545'
-import { Notes } from './notes.mjs?v=539c902f28db'
+import { Notes, CHORD_WINDOW_MS } from './notes.mjs?v=539c902f28db'
+import { ChordMatrix } from './chord-matrix.mjs?v=40eedbd62117'
 import {
   $,
   name,
   renderNotes,
+  renderMatrix,
   status,
   checkSupport,
-} from './view.js?v=c07541df4383'
+} from './view.js?v=38168c9399ba'
 const microscope = new Microscope(name)
 const hints = {
   ornament:
@@ -15,12 +17,21 @@ const hints = {
   velocity:
     'Bar height shows velocity from 1 to 127. Stripes mark notes held by the pedal.',
   timing:
-    'Each dot shows when a note started. A vertical line of dots means the notes landed together.',
+    'Dots show the latest chord. The matrix tracks each note position across chords of the same size.',
   roll: 'Dots mark note starts. A flat orange line joins repeated notes. Dashes show pedal sustain.',
 }
-let mode
+let mode, matrixTimer
+let matrix = new ChordMatrix()
+$('matrixSize').onchange = (event) => {
+  matrix.size = Number(event.target.value)
+  renderMatrix(matrix)
+}
 function setMode(selected) {
   if (mode === 'ornament' && selected !== 'ornament') microscope.finish()
+  if (mode === 'timing' && selected !== 'timing') {
+    clearTimeout(matrixTimer)
+    matrix.finish()
+  }
   mode = selected
   for (const key of Object.keys(hints)) {
     $(key + 'Mode').setAttribute('aria-pressed', String(mode === key))
@@ -31,6 +42,7 @@ function setMode(selected) {
   $('spreadStat').hidden = mode === 'roll'
   $('liveStats').hidden = mode === 'ornament'
   if (mode === 'ornament') microscope.draw()
+  if (mode === 'timing') renderMatrix(matrix)
   $('hint').textContent = hints[mode]
   render()
 }
@@ -47,10 +59,21 @@ let state = new Notes(),
 function receive(data, time, rollTime) {
   if (microscope.player.isEcho?.(data)) return false
   if (mode === 'ornament') microscope.receive(data, time)
-  return state.receive(data, time, rollTime)
+  const changed = state.receive(data, time, rollTime)
+  if (mode === 'timing' && data[0] >> 4 === 9 && data[2]) {
+    matrix.strike(state.chord)
+    // Keep the table stable as individual notes of a chord arrive.
+    clearTimeout(matrixTimer)
+    if (state.chord.size === 1) renderMatrix(matrix)
+    else matrixTimer = setTimeout(() => renderMatrix(matrix), CHORD_WINDOW_MS)
+  }
+  return changed
 }
 function reset() {
   microscope.finish()
+  clearTimeout(matrixTimer)
+  matrix = new ChordMatrix()
+  if (mode === 'timing') renderMatrix(matrix)
   state = new Notes()
   render()
 }
@@ -238,4 +261,5 @@ $('connect').onclick = async () => {
     busy(false)
   }
 }
-setMode(location.hash === '#ornament' ? 'ornament' : 'velocity')
+const initialMode = location.hash.slice(1)
+setMode(['ornament', 'timing'].includes(initialMode) ? initialMode : 'velocity')

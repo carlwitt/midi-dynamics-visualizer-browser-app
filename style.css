@@ -175,9 +175,168 @@ section {
   background: currentColor;
 }
 #timingPlot {
-  --label: 62px;
-  --offset: 100px;
+  --label: 52px;
+  --offset: 88px;
+  display: grid;
+  grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.06fr);
+  gap: 24px;
   padding: 18px 0 16px;
+}
+.matrixHeader {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 41px;
+}
+.matrixHeader h2 {
+  margin: 0 auto 0 0;
+  font: bold 24px var(--serif);
+  letter-spacing: -0.6px;
+}
+#matrix {
+  padding-left: 24px;
+  border-left: 1px solid var(--line);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+#matrixSize {
+  font-size: 13px;
+  padding: 6px 8px;
+}
+#matrixTakes,
+#matrixKey,
+#matrixEmpty {
+  color: var(--muted);
+}
+#matrixKey {
+  margin: 12px 0 0;
+  line-height: 1.45;
+}
+#matrixEmpty {
+  text-align: center;
+  margin: 0;
+  padding: 48px 12px;
+  border-block: 1px solid var(--line);
+}
+.matrixScroll {
+  max-height: clamp(245px, 40vh, 500px);
+  overflow: auto;
+  scrollbar-width: thin;
+}
+#matrix table {
+  table-layout: fixed;
+  width: 100%;
+  border-spacing: 3px;
+  text-align: center;
+}
+#matrix th {
+  font-weight: 600;
+}
+#matrix th:first-child {
+  width: 42px;
+}
+#matrix thead th {
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+  vertical-align: bottom;
+  padding: 8px 0;
+}
+#matrix small {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+#matrix td {
+  --tone: #345b6a;
+  height: 38px;
+  border-radius: 5px;
+  background: #f5f1ea;
+}
+#matrix td:nth-child(4) {
+  --tone: var(--sage);
+}
+#matrix td:nth-child(n + 5) {
+  --tone: var(--accent);
+}
+#matrix td:not(:empty) {
+  background: color-mix(in srgb, var(--tone) var(--weight), var(--surface));
+  font-weight: 550;
+}
+#matrix td.frequent {
+  color: var(--surface);
+}
+@media (min-width: 966px) {
+  /* Match the centers of the latest chord's lanes and the matrix rows. */
+  #timingPlot {
+    --row-height: clamp(35px, 30vh / var(--ranks), 72px);
+    --table-height: min(390px, var(--row-height) * var(--ranks));
+  }
+  .timingHeadline {
+    min-height: 41px;
+  }
+  #timingPlot #timeline {
+    margin-top: 56px;
+    height: var(--table-height);
+  }
+  #matrix td {
+    height: calc(var(--row-height) - 3px);
+  }
+  #matrix thead th {
+    height: 51px;
+  }
+  .matrixScroll {
+    max-height: calc(var(--table-height) + 60px);
+  }
+  #matrixEmpty {
+    height: var(--table-height);
+    padding: 12px;
+    align-content: center;
+  }
+}
+@media (max-width: 965px) {
+  #timingPlot {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  #timingPlot #timeline {
+    height: clamp(132px, 24vh, 240px);
+  }
+  #matrix {
+    padding: 12px 0 0;
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+}
+@media (max-width: 510px) {
+  .matrixHeader {
+    gap: 7px;
+  }
+  .matrixHeader h2 {
+    font-size: 20px;
+  }
+  #matrixSize {
+    font-size: 12px;
+    padding: 6px;
+  }
+  #matrix {
+    font-size: 12px;
+  }
+  #matrix th:first-child {
+    width: 32px;
+  }
+  #matrix small {
+    font-size: 10px;
+    white-space: nowrap;
+  }
+  #matrix table {
+    border-spacing: 2px;
+  }
+  #matrix td {
+    height: 32px;
+  }
 }
 .timingHeadline {
   display: flex;

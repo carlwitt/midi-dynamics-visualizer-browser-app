@@ -13,9 +13,15 @@ In Note velocity mode, the color scale runs from honey at velocity 10 through te
 
 **Note velocity** shows how hard you struck each sounding key. Spread is the difference between the strongest and weakest sounding notes. Stripes mark released keys still sounding under sustain. MIDI data stays in the browser.
 
-**Chord timing** plots one dot per note. The first strike is at 0 ms. The large number measures the gap between the first and last note. Dots line up vertically for simultaneous MIDI events. The scale expands from 40 to 80 or 160 ms for wider chords.
+**[Chord timing](https://carlwitt.github.io/midi-dynamics-visualizer-browser-app/#timing)** plots one dot per note. The first strike is at 0 ms. The large number measures the gap between the first and last note. Dots line up vertically for simultaneous MIDI events. The scale expands from 40 to 80 or 160 ms for wider chords.
 
 Notes within 160 ms of the first strike form a chord. Repeating a key on the same channel or playing after this window starts a new attempt. The result stays visible through note releases and pedal changes. Switch modes without losing the last timing result.
+
+**Early / late** shows how often each position in a chord lands in each timing band. Read across a row to see a pattern. For example, 75% in the early column of row 1 means the lowest note arrived early in three out of four takes. Darker cells mean more frequent results. Hover for the exact count.
+
+- Each chord's core is its median onset. For an even number of notes, the core is halfway between the two middle onsets. A difference under 8 ms counts as on time, 8 ms up to 16 ms as early or late, and 16 ms or more as very early or very late. The calculation uses unrounded timestamps.
+- Each take ranks the notes from lowest to highest, starting at 1. Changing keys or transposing a chord keeps those ranks comparable. Chords of different sizes have separate totals. Once you have played more than one size, use the size menu to review another group.
+- Only chords of two or more notes played in Chord timing count. Switching modes preserves totals. **Reset**, changing MIDI inputs or reloading the page clears them.
 
 Timing uses Web MIDI event timestamps or the keyboard’s embedded Bluetooth LE MIDI timestamps. Keyboard scanning, transport and timestamp resolution can affect the measurements.
 

@@ -3,7 +3,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Keyweight · MIDI piano practice</title>
-  <link rel="stylesheet" href="./style.css?v=72d231717432" />
+  <link rel="stylesheet" href="./style.css?v=60ebbc3e3141" />
   <header>
     <strong>
       <svg
@@ -86,19 +86,55 @@
         </div>
       </div>
       <div id="timingPlot" hidden>
-        <div class="timingHeadline">
-          <b id="duration"></b>
-          <span id="order"></span>
+        <div>
+          <div class="timingHeadline">
+            <b id="duration"></b>
+            <span id="order"></span>
+          </div>
+          <div id="timeline">
+            <div id="ticks"></div>
+            <div id="lanes"></div>
+            <div id="timingEmpty">
+              <b>Play a chord</b>
+              <p>
+                Compare the start of each note, even after you lift your
+                fingers.
+              </p>
+            </div>
+          </div>
         </div>
-        <div id="timeline">
-          <div id="ticks"></div>
-          <div id="lanes"></div>
-          <div id="timingEmpty">
-            <b>Play a chord</b>
-            <p>
-              Compare the start of each note, even after you lift your fingers.
+        <div id="matrix">
+          <div class="matrixHeader">
+            <h2 id="matrixTitle">Early / late</h2>
+            <span id="matrixTakes"></span>
+            <select
+              id="matrixSize"
+              aria-label="Chord size to review"
+              hidden
+            ></select>
+          </div>
+          <div class="matrixScroll">
+            <table aria-labelledby="matrixTitle" aria-describedby="matrixKey">
+              <thead>
+                <tr>
+                  <th scope="col">Note</th>
+                  <th scope="col">Very early<small>≥16 ms</small></th>
+                  <th scope="col">Early<small>8–15 ms</small></th>
+                  <th scope="col">On time<small>±7 ms</small></th>
+                  <th scope="col">Late<small>8–15 ms</small></th>
+                  <th scope="col">Very late<small>≥16 ms</small></th>
+                </tr>
+              </thead>
+              <tbody id="matrixRows"></tbody>
+            </table>
+            <p id="matrixEmpty">
+              Play two or more keys together to start tracking.
             </p>
           </div>
+          <p id="matrixKey">
+            Note 1 is the lowest. Timing is relative to each chord’s median
+            onset.
+          </p>
         </div>
       </div>
       <div id="rollPlot" hidden>
@@ -321,5 +357,5 @@
       Bars show how hard you struck each key, from 1 to 127.
     </footer>
   </main>
-  <script type="module" src="./app.js?v=bc59c90d7121"></script>
+  <script type="module" src="./app.js?v=fb17209b5c71"></script>
 </html>

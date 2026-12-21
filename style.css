@@ -36,8 +36,7 @@ button,
 }
 header,
 main {
-  width: min(92%, 1060px);
-  margin: auto;
+  margin-inline: min(4%, 24px);
 }
 header {
   justify-content: space-between;

@@ -5,7 +5,7 @@ import {
   timingBand,
   EARLY_LATE_MS,
   VERY_EARLY_LATE_MS,
-} from './chord-matrix.mjs?v=6c6d1c8ecaff'
+} from './chord-matrix.mjs?v=8711014fcaa8'
 export const $ = (id) => document.getElementById(id)
 export const name = (pitch) =>
   'C C♯ D D♯ E F F♯ G G♯ A A♯ B'.split(' ')[pitch % 12] +
@@ -28,6 +28,12 @@ const bandRanges = [
   outer,
 ]
 
+// Counts run from early to late. Both views put positive offsets at the top.
+const bandsTopDown = bandLabels.map((_, band) => band).reverse()
+$('timingBands').innerHTML = bandsTopDown
+  .map((band) => `<div data-band="${band}"></div>`)
+  .join('')
+
 function signedMs(value) {
   let rounded = Number(value.toFixed(2))
   // Don't round a strike just inside a band into the next category.
@@ -44,7 +50,7 @@ function renderTiming(chord) {
   // always represent the original 8 and 16 ms thresholds.
   let limit = 3 * EARLY_LATE_MS
   while (peak > limit) limit *= 2
-  const position = (delta) => 50 + (50 * delta) / limit
+  const position = (delta) => 50 - (50 * delta) / limit
   $('timingEmpty').hidden = !!notes.length
   $('duration').textContent =
     notes.length > 1 ? Number(spread.toFixed(1)) + ' ms' : '— ms'
@@ -55,9 +61,9 @@ function renderTiming(chord) {
     VERY_EARLY_LATE_MS - EARLY_LATE_MS,
     limit - VERY_EARLY_LATE_MS,
   ]
-    .map((width) => width + 'fr')
+    .map((height) => height + 'fr')
     .join(' ')
-  $('ticks').innerHTML = [-2, -1, 0, 1, 2]
+  $('ticks').innerHTML = [2, 1, 0, -1, -2]
     .map((i) => {
       const ms = (limit * i) / 3
       return `<small style="top:${position(ms)}%">${signedMs(ms)}</small>`
@@ -65,14 +71,14 @@ function renderTiming(chord) {
     .join('')
   $('lanes').innerHTML = notes
     .map(({ pitch, delta, channel, band }) => {
-      const y = position(delta)
+      const note = name(pitch)
       const category = bandLabels[band]
-      return `<div class="lane" data-band="${band}" title="${category} · Channel ${
-        channel + 1
-      }">
-        <b>${name(pitch)}</b>
-        <div class="track" style="--onset:${y}%"></div>
-        <span>${signedMs(delta)}<small class="unit"> ms</small></span>
+      const title = `${category} · Channel ${channel + 1}`
+      const label = `${note}, ${category}, ${signedMs(delta)} milliseconds`
+      const y = position(delta)
+      return `<div class="lane" data-band="${band}" title="${title}">
+        <b>${note}</b>
+        <div class="track" role="img" aria-label="${label}" style="--onset:${y}%"></div>
       </div>`
     })
     .join('')
@@ -104,20 +110,17 @@ export function renderMatrix(matrix) {
       : percent === 100 && count < takes
       ? '&gt;99%'
       : percent + '%'
-    // Keep contrast high on either side of the text color switch.
-    const frequent = share >= 0.65
-    const weight = Math.round(frequent ? 50 + 50 * share : 8 + 65 * share)
-    return `<td title="${title}" style="--weight:${weight}%" class="${
-      frequent ? 'frequent' : ''
-    }">${label}</td>`
+    const weight = Math.round(8 + 26 * share)
+    return `<td title="${title}" style="--weight:${weight}%">${label}</td>`
   }
   // The totals are stored by pitch rank. Display one column per rank.
-  $('matrixRows').innerHTML = bandLabels
-    .map((label, band) => {
+  $('matrixRows').innerHTML = bandsTopDown
+    .map((band, row) => {
+      const label = bandLabels[band]
       const header = `<th scope="row">${label}<small>${bandRanges[band]}</small></th>`
       const values = takes
         ? rows.map((counts) => cell(counts[band])).join('')
-        : band === 0
+        : row === 0
         ? `<td id="matrixEmpty" rowspan="${bandLabels.length}">Play two or more keys together to start tracking.</td>`
         : ''
       return `<tr>${header}${values}</tr>`

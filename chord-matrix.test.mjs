@@ -32,7 +32,7 @@ test('pitch order is independent of onset order and an outlier leaves the core i
   assert.equal(notes[0].pitch, 72)
 })
 
-test('live offsets and matrix columns share the unrounded median and band edges', () => {
+test('live offsets and matrix rows share the unrounded median and band edges', () => {
   const timing = (...offsets) =>
     chordTiming(offsets.map((offset, pitch) => ({ pitch, offset })))
   assert.deepEqual(timing(), [])

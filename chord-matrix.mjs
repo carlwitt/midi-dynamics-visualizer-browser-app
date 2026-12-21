@@ -1,7 +1,7 @@
 export const EARLY_LATE_MS = 8
 export const VERY_EARLY_LATE_MS = 16
 
-// The five columns run from very early to very late. Compare unrounded
+// Band indices run from very early to very late. Compare unrounded
 // timestamps so opposite deviations always fall in symmetric bands.
 export function timingBand(delta) {
   const magnitude = Math.abs(delta)

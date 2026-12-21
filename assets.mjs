@@ -9,7 +9,7 @@ export function versionedFiles() {
     if (files.has(name)) return files.get(name)
     const source = readFileSync(new URL(name, import.meta.url), 'utf8')
     const updated = source.replace(
-      /(["'])\.\/([\w-]+\.(?:m?js|css))(?:\?v=[a-f0-9]+)?\1/g,
+      /(["'])\.\/([\w-]+\.(?:m?js|css|svg))(?:\?v=[a-f0-9]+)?\1/g,
       (_, quote, dependency) => {
         const { hash } = visit(dependency)
         return quote + './' + dependency + '?v=' + hash + quote

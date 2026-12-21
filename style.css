@@ -51,9 +51,6 @@ strong {
   letter-spacing: -1.6px;
   gap: 10px;
 }
-strong svg {
-  color: var(--accent);
-}
 .controls {
   gap: 10px;
   flex-wrap: wrap;
@@ -261,7 +258,8 @@ section {
 #matrix tbody th {
   height: calc(var(--band-height) - 3px);
   border-radius: 5px;
-  color: var(--tone);
+  background: color-mix(in srgb, #777 8%, var(--surface));
+  color: var(--ink);
 }
 #matrixEmpty {
   padding: 0 16px;
@@ -279,38 +277,27 @@ section {
 }
 #matrix td:not(#matrixEmpty) {
   border-radius: 5px;
-  background: #f5f1ea;
-}
-#timingBands > div,
-#matrix tbody tr,
-.lane {
-  --tone: var(--early);
-}
-#timingBands > :nth-child(3),
-#matrix tbody tr:nth-child(3),
-.lane[data-band='2'] {
-  --tone: var(--sage);
-}
-#timingBands > :nth-child(n + 4),
-#matrix tbody tr:nth-child(n + 4),
-.lane[data-band='3'],
-.lane[data-band='4'] {
-  --tone: var(--accent);
-}
-#timingBands > div,
-#matrix tbody tr th {
-  background: color-mix(in srgb, var(--tone) 10%, var(--surface));
-}
-#timingBands > :is(:first-child, :last-child),
-#matrix tbody tr:is(:first-child, :last-child) th {
-  background: color-mix(in srgb, var(--tone) 21%, var(--surface));
+  background: color-mix(in srgb, #777 4%, var(--surface));
 }
 #matrix td:not(#matrixEmpty):not(:empty) {
-  background: color-mix(in srgb, var(--tone) var(--weight), var(--surface));
+  background: color-mix(in srgb, #666 var(--weight), var(--surface));
   font-weight: 550;
 }
-#matrix td.frequent {
-  color: var(--surface);
+#timingPlot [data-band] {
+  --tone: var(--early);
+}
+#timingPlot [data-band='2'] {
+  --tone: var(--sage);
+}
+#timingPlot [data-band='3'],
+#timingPlot [data-band='4'] {
+  --tone: var(--accent);
+}
+#timingBands > div {
+  background: color-mix(in srgb, var(--tone) 10%, var(--surface));
+}
+#timingBands > :is(:first-child, :last-child) {
+  background: color-mix(in srgb, var(--tone) 21%, var(--surface));
 }
 @media (min-width: 966px) {
   .timingHeadline {
@@ -333,12 +320,6 @@ section {
   }
   #ticks small::after {
     content: ' ms';
-  }
-  .lane .unit {
-    display: none;
-  }
-  #lanes .lane span {
-    padding: 0 2px;
   }
 }
 @media (max-width: 510px) {
@@ -414,28 +395,20 @@ section {
 }
 #lanes {
   display: flex;
-  min-height: calc(var(--pitch-height) + var(--chart-height) + 34px);
+  /* Leave room for the bottom marker when it falls on the scale limit. */
+  padding-bottom: 9px;
+  min-height: calc(var(--pitch-height) + var(--chart-height) + 9px);
   overflow-x: auto;
   scrollbar-width: thin;
 }
 .lane {
   display: grid;
-  grid-template-rows: var(--pitch-height) var(--chart-height) 34px;
+  grid-template-rows: var(--pitch-height) var(--chart-height);
   flex: 1 0 var(--cell-width);
   min-width: max-content;
   justify-items: center;
   align-items: center;
   font-size: 16px;
-}
-.lane span {
-  padding: 0 5px;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-  font-size: 14px;
-  color: var(--tone);
-}
-.lane .unit {
-  font-size: inherit;
 }
 .track {
   position: relative;
@@ -620,7 +593,6 @@ footer {
 }
 @media (max-width: 640px) {
   #matrixKey,
-  .lane span,
   #ticks small {
     font-size: 12px;
   }

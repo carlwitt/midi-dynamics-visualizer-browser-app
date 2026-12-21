@@ -13,11 +13,11 @@ In Note velocity mode, the color scale runs from honey at velocity 10 through te
 
 **Note velocity** shows how hard you struck each sounding key. Spread is the difference between the strongest and weakest sounding notes. Stripes mark released keys still sounding under sustain. MIDI data stays in the browser.
 
-**[Chord timing](https://carlwitt.github.io/midi-dynamics-visualizer-browser-app/#timing)** centers the latest chord on its median onset at 0 ms. The notes run from left to right in keyboard order. Early strikes appear above the center line and late strikes below it. The blue bands show early strikes, green shows on time and terracotta shows late strikes. The darker outer bands start at 16 ms on either side. The chart expands symmetrically for wider chords. The spread above it measures the gap from the first to the last strike.
+**[Chord timing](https://carlwitt.github.io/midi-dynamics-visualizer-browser-app/#timing)** centers the latest chord on its median onset at 0 ms. The notes run from left to right in keyboard order. Late strikes appear above the center line and early strikes below it. The terracotta bands show late strikes, green shows on time and blue shows early strikes. The darker outer bands start at 16 ms on either side. The chart expands symmetrically for wider chords. The spread above it measures the gap from the first to the last strike.
 
 Notes within 160 ms of the first strike form a chord. Repeating a key on the same channel or playing after this window starts a new attempt. The result stays visible through note releases and pedal changes. Switch modes without losing the last timing result.
 
-**Early / late** shows how often each position in a chord lands in each timing band. Read down a numbered column to see a pattern. For example, 75% in the Early row of column 2 means the second note arrived early in three out of four takes. Darker cells mean more frequent results. Hover for the exact count.
+**Early / late** shows how often each position in a chord lands in each timing band, with late bands at the top. Read down a numbered column to see a pattern. For example, 75% in the Early row of column 2 means the second note arrived early in three out of four takes. Darker gray cells mean more frequent results. Hover for the exact count.
 
 - Each chord's core is its median onset. For an even number of notes, the core is halfway between the two middle onsets. A difference under 8 ms counts as on time, 8 ms up to 16 ms as early or late, and 16 ms or more as very early or very late. The calculation uses unrounded timestamps.
 - Each take ranks the notes from lowest to highest, starting at 1. Changing keys or transposing a chord keeps those ranks comparable. Chords of different sizes have separate totals. Once you have played more than one size, use the size menu to review another group.
@@ -57,6 +57,7 @@ Run `python3 -m http.server 8765 --bind 127.0.0.1` from the repository root and 
 - `app.js` manages MIDI ports and connection events.
 - `ble-midi.mjs` connects to the Bluetooth LE MIDI service and decodes MIDI notifications.
 - `notes.mjs` tracks notes and pedal state per channel.
+- `chord-matrix.mjs` calculates timing bands and tracks totals by chord size.
 - `palette.mjs` defines the shared velocity colors.
 - `registers.mjs` groups note starts by register for the microscope and piano roll.
 - `roll.js` handles scrolling, labels and pause. `roll-mark.mjs` calculates visible starts, durations, sustain and connections.

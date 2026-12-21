@@ -1,7 +1,7 @@
 import { Microscope } from './microscope.js?v=05fedd08034a'
 import { MIDI_SERVICE, openBluetoothMidi } from './ble-midi.mjs?v=93354c56c545'
 import { Notes, CHORD_WINDOW_MS } from './notes.mjs?v=539c902f28db'
-import { ChordMatrix } from './chord-matrix.mjs?v=6c6d1c8ecaff'
+import { ChordMatrix } from './chord-matrix.mjs?v=8711014fcaa8'
 import {
   $,
   name,
@@ -9,7 +9,7 @@ import {
   renderMatrix,
   status,
   checkSupport,
-} from './view.js?v=e8d9f794bed0'
+} from './view.js?v=0de943f20d2c'
 const microscope = new Microscope(name)
 const hints = {
   ornament:

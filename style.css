@@ -176,8 +176,12 @@ section {
 }
 #timingPlot {
   --early: #345b6a;
-  --label: 52px;
-  --offset: 88px;
+  --tick-width: 46px;
+  --band-label: 84px;
+  --cell-width: 43px;
+  --pitch-height: 38px;
+  --band-height: clamp(48px, 6vh, 66px);
+  --chart-height: calc(5 * var(--band-height));
   display: grid;
   grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.06fr);
   gap: 24px;
@@ -218,28 +222,21 @@ section {
   padding: 6px 8px;
 }
 #matrixTakes,
-#matrixKey,
-#matrixEmpty {
+#matrixKey {
   color: var(--muted);
 }
 #matrixKey {
   font-size: 13px;
   line-height: 1.45;
 }
-#matrixEmpty {
-  text-align: center;
-  margin: 0;
-  padding: 48px 12px;
-  border-block: 1px solid var(--line);
-}
 .matrixScroll {
-  max-height: clamp(245px, 40vh, 500px);
-  overflow: auto;
+  overflow-x: auto;
   scrollbar-width: thin;
 }
 #matrix table {
   table-layout: fixed;
   width: 100%;
+  min-width: calc(var(--band-label) + 6px + var(--notes) * var(--cell-width));
   border-spacing: 3px;
   text-align: center;
 }
@@ -247,14 +244,31 @@ section {
   font-weight: 600;
 }
 #matrix th:first-child {
-  width: 42px;
+  position: sticky;
+  left: 0;
+  width: var(--band-label);
 }
 #matrix thead th {
-  position: sticky;
-  top: 0;
+  height: calc(var(--pitch-height) - 6px);
+  font-size: 15px;
+}
+#matrix thead th:first-child {
   background: var(--surface);
-  vertical-align: bottom;
-  padding: 8px 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+#matrix tbody th {
+  height: calc(var(--band-height) - 3px);
+  border-radius: 5px;
+  color: var(--tone);
+}
+#matrixEmpty {
+  padding: 0 16px;
+  color: var(--muted);
+}
+#matrix table:has(#matrixEmpty) {
+  margin-top: calc(var(--pitch-height) - 3px);
 }
 #matrix small {
   display: block;
@@ -263,40 +277,35 @@ section {
   font-size: 12px;
   font-weight: 400;
 }
-#matrix td {
-  height: 38px;
+#matrix td:not(#matrixEmpty) {
   border-radius: 5px;
   background: #f5f1ea;
 }
 #timingBands > div,
-#matrix tr > :not(:first-child),
+#matrix tbody tr,
 .lane {
   --tone: var(--early);
 }
 #timingBands > :nth-child(3),
-#matrix tr > :nth-child(4),
+#matrix tbody tr:nth-child(3),
 .lane[data-band='2'] {
   --tone: var(--sage);
 }
 #timingBands > :nth-child(n + 4),
-#matrix tr > :nth-child(n + 5),
+#matrix tbody tr:nth-child(n + 4),
 .lane[data-band='3'],
 .lane[data-band='4'] {
   --tone: var(--accent);
 }
 #timingBands > div,
-#matrix thead th:not(:first-child) {
+#matrix tbody tr th {
   background: color-mix(in srgb, var(--tone) 10%, var(--surface));
 }
 #timingBands > :is(:first-child, :last-child),
-#matrix thead th:is(:nth-child(2), :last-child) {
+#matrix tbody tr:is(:first-child, :last-child) th {
   background: color-mix(in srgb, var(--tone) 21%, var(--surface));
 }
-#matrix thead th:not(:first-child) {
-  border-radius: 5px;
-  color: var(--tone);
-}
-#matrix td:not(:empty) {
+#matrix td:not(#matrixEmpty):not(:empty) {
   background: color-mix(in srgb, var(--tone) var(--weight), var(--surface));
   font-weight: 550;
 }
@@ -304,48 +313,40 @@ section {
   color: var(--surface);
 }
 @media (min-width: 966px) {
-  /* Match the centers of the latest chord's lanes and the matrix rows. */
-  #timingPlot {
-    --row-height: clamp(35px, 30vh / var(--ranks), 72px);
-    --table-height: min(390px, var(--row-height) * var(--ranks));
-  }
   .timingHeadline {
     min-height: 41px;
-  }
-  #timingPlot #timeline {
-    margin-top: 56px;
-    height: var(--table-height);
-  }
-  #matrix td {
-    height: calc(var(--row-height) - 3px);
-  }
-  #matrix thead th {
-    height: 51px;
-  }
-  .matrixScroll {
-    max-height: calc(var(--table-height) + 60px);
-  }
-  #matrixEmpty {
-    height: var(--table-height);
-    padding: 12px;
-    align-content: center;
   }
 }
 @media (max-width: 965px) {
   #timingPlot {
+    /* Line up the pitch columns with the matrix below. */
+    --tick-width: calc(var(--band-label) + 5px);
+    --band-height: 45px;
+    --chart-height: clamp(145px, 23vh, 225px);
     grid-template-columns: minmax(0, 1fr);
     gap: 16px;
-  }
-  #timingPlot #timeline {
-    height: clamp(132px, 24vh, 240px);
   }
   #matrix {
     padding: 12px 0 0;
     border-left: 0;
     border-top: 1px solid var(--line);
   }
+  #ticks small::after {
+    content: ' ms';
+  }
+  .lane .unit {
+    display: none;
+  }
+  #lanes .lane span {
+    padding: 0 2px;
+  }
 }
 @media (max-width: 510px) {
+  #timingPlot {
+    --band-height: 43px;
+    --band-label: 71px;
+    --cell-width: 38px;
+  }
   .matrixHeader {
     gap: 7px;
   }
@@ -360,18 +361,8 @@ section {
   #matrix {
     font-size: 12px;
   }
-  #matrix th:first-child {
-    width: 32px;
-  }
   #matrix small {
-    font-size: 10px;
-    white-space: nowrap;
-  }
-  #matrix table {
-    border-spacing: 2px;
-  }
-  #matrix td {
-    height: 32px;
+    font-size: 11px;
   }
 }
 .timingHeadline {
@@ -388,14 +379,16 @@ section {
 }
 #timeline {
   position: relative;
-  margin-top: 36px;
-  height: clamp(190px, 40vh - 26px, 494px);
+  padding-left: var(--tick-width);
   isolation: isolate;
 }
 #timingBands,
 #ticks {
   position: absolute;
-  inset: 0 var(--offset) 0 var(--label);
+  top: var(--pitch-height);
+  left: var(--tick-width);
+  right: 0;
+  height: var(--chart-height);
   z-index: -1;
 }
 #timingBands {
@@ -406,42 +399,48 @@ section {
 #timingBands::after {
   content: '';
   position: absolute;
-  left: 50%;
-  height: 100%;
-  border-left: 1px solid var(--sage);
+  top: 50%;
+  width: 100%;
+  border-top: 1px solid var(--sage);
   opacity: 0.6;
 }
 #ticks small {
   position: absolute;
-  bottom: calc(100% + 6px);
-  transform: translateX(-50%);
+  right: calc(100% + 8px);
+  transform: translateY(-50%);
+  white-space: nowrap;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
 #lanes {
-  height: 100%;
-  overflow: auto;
-  scrollbar-width: none;
   display: flex;
-  flex-direction: column;
+  min-height: calc(var(--pitch-height) + var(--chart-height) + 34px);
+  overflow-x: auto;
+  scrollbar-width: thin;
 }
 .lane {
   display: grid;
-  grid-template-columns: var(--label) 1fr var(--offset);
-  flex: 1;
-  min-height: 32px;
+  grid-template-rows: var(--pitch-height) var(--chart-height) 34px;
+  flex: 1 0 var(--cell-width);
+  min-width: max-content;
+  justify-items: center;
   align-items: center;
   font-size: 16px;
 }
 .lane span {
-  text-align: right;
+  padding: 0 5px;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
   font-size: 14px;
   color: var(--tone);
 }
+.lane .unit {
+  font-size: inherit;
+}
 .track {
   position: relative;
-  height: 1px;
+  height: 100%;
+  width: 1px;
   background: #32292220;
 }
 .track::before,
@@ -451,14 +450,14 @@ section {
   background: var(--tone);
 }
 .track::before {
-  left: min(50%, var(--onset));
-  right: min(50%, 100% - var(--onset));
-  height: 3px;
-  top: -1px;
+  top: min(50%, var(--onset));
+  bottom: min(50%, 100% - var(--onset));
+  width: 3px;
+  left: -1px;
 }
 .track::after {
-  left: var(--onset);
-  top: 50%;
+  top: var(--onset);
+  left: 50%;
   transform: translate(-50%, -50%);
   border-radius: 50%;
   width: 13px;
@@ -620,13 +619,6 @@ footer {
   margin-bottom: 22px;
 }
 @media (max-width: 640px) {
-  #timingPlot {
-    --label: 44px;
-    --offset: 78px;
-  }
-  #matrixKey {
-    flex-basis: 100%;
-  }
   #matrixKey,
   .lane span,
   #ticks small {

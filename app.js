@@ -9,7 +9,7 @@ import {
   renderMatrix,
   status,
   checkSupport,
-} from './view.js?v=242c37f02436'
+} from './view.js?v=e8d9f794bed0'
 const microscope = new Microscope(name)
 const hints = {
   ornament:

@@ -3,7 +3,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Keyweight · MIDI piano practice</title>
-  <link rel="stylesheet" href="./style.css?v=bafcc5569bb5" />
+  <link rel="stylesheet" href="./style.css?v=7e52559b4e1a" />
   <header>
     <strong>
       <svg
@@ -128,20 +128,10 @@
           <div class="matrixScroll">
             <table aria-labelledby="matrixTitle" aria-describedby="matrixKey">
               <thead>
-                <tr>
-                  <th scope="col">Note</th>
-                  <th scope="col">Very early<small>≥16 ms</small></th>
-                  <th scope="col">Early<small>8–15 ms</small></th>
-                  <th scope="col">On time<small>±7 ms</small></th>
-                  <th scope="col">Late<small>8–15 ms</small></th>
-                  <th scope="col">Very late<small>≥16 ms</small></th>
-                </tr>
+                <tr id="matrixRanks"></tr>
               </thead>
               <tbody id="matrixRows"></tbody>
             </table>
-            <p id="matrixEmpty">
-              Play two or more keys together to start tracking.
-            </p>
           </div>
         </div>
       </div>
@@ -325,9 +315,7 @@
       <div class="stats" id="liveStats">
         <span id="countStat">Notes <b id="count">0</b></span>
         <span id="spreadStat">Velocity spread <b id="spread">—</b></span>
-        <span id="matrixKey" hidden
-          >Note 1 is the lowest. 0 ms is the median onset.</span
-        >
+        <span id="matrixKey" hidden>0 ms is the median onset.</span>
         <span id="pedal">Sustain off</span>
         <button id="clear" title="Clear notes, timing and piano roll">
           Reset
@@ -339,5 +327,5 @@
       Bars show how hard you struck each key, from 1 to 127.
     </footer>
   </main>
-  <script type="module" src="./app.js?v=e3f31e163cda"></script>
+  <script type="module" src="./app.js?v=32cfe3fcbc96"></script>
 </html>

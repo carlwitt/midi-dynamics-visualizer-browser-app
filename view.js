@@ -17,10 +17,16 @@ for (const n of [0, 32, 64, 96, 127]) {
   )
 }
 
-const bandLabels = Array.from(
-  document.querySelectorAll('#matrix thead th:not(:first-child)'),
-  (th) => th.firstChild.textContent.trim()
-)
+const bandLabels = ['Very early', 'Early', 'On time', 'Late', 'Very late']
+const outer = '≥' + VERY_EARLY_LATE_MS + ' ms'
+const inner = EARLY_LATE_MS + '–' + (VERY_EARLY_LATE_MS - 1) + ' ms'
+const bandRanges = [
+  outer,
+  inner,
+  '±' + (EARLY_LATE_MS - 1) + ' ms',
+  inner,
+  outer,
+]
 
 function signedMs(value) {
   let rounded = Number(value.toFixed(2))
@@ -42,7 +48,7 @@ function renderTiming(chord) {
   $('timingEmpty').hidden = !!notes.length
   $('duration').textContent =
     notes.length > 1 ? Number(spread.toFixed(1)) + ' ms' : '— ms'
-  $('timingBands').style.gridTemplateColumns = [
+  $('timingBands').style.gridTemplateRows = [
     limit - VERY_EARLY_LATE_MS,
     VERY_EARLY_LATE_MS - EARLY_LATE_MS,
     2 * EARLY_LATE_MS,
@@ -54,19 +60,19 @@ function renderTiming(chord) {
   $('ticks').innerHTML = [-2, -1, 0, 1, 2]
     .map((i) => {
       const ms = (limit * i) / 3
-      return `<small style="left:${position(ms)}%">${signedMs(ms)}</small>`
+      return `<small style="top:${position(ms)}%">${signedMs(ms)}</small>`
     })
     .join('')
   $('lanes').innerHTML = notes
     .map(({ pitch, delta, channel, band }) => {
-      const x = position(delta)
+      const y = position(delta)
       const category = bandLabels[band]
       return `<div class="lane" data-band="${band}" title="${category} · Channel ${
         channel + 1
       }">
         <b>${name(pitch)}</b>
-        <div class="track" style="--onset:${x}%"></div>
-        <span>${signedMs(delta)} ms</span>
+        <div class="track" style="--onset:${y}%"></div>
+        <span>${signedMs(delta)}<small class="unit"> ms</small></span>
       </div>`
     })
     .join('')
@@ -82,8 +88,12 @@ export function renderMatrix(matrix) {
   select.value = matrix.size
   select.hidden = sizes.length < 2
   $('matrixTakes').textContent = takes + (takes === 1 ? ' take' : ' takes')
-  $('matrixEmpty').hidden = takes > 0
-  $('timingPlot').style.setProperty('--ranks', rows.length || 4)
+  const ranks = $('matrixRanks')
+  ranks.hidden = !takes
+  ranks.innerHTML =
+    '<th scope="col">Note</th>' +
+    rows.map((_, i) => `<th scope="col">${i + 1}</th>`).join('')
+  $('matrixRows').closest('table').style.setProperty('--notes', rows.length)
   const cell = (count) => {
     const title = count + ' of ' + takes + (takes === 1 ? ' take' : ' takes')
     if (!count) return `<td title="${title}" aria-label="0%"></td>`
@@ -101,11 +111,17 @@ export function renderMatrix(matrix) {
       frequent ? 'frequent' : ''
     }">${label}</td>`
   }
-  $('matrixRows').innerHTML = rows
-    .map(
-      (row, i) =>
-        `<tr><th scope="row">${i + 1}</th>${row.map(cell).join('')}</tr>`
-    )
+  // The totals are stored by pitch rank. Display one column per rank.
+  $('matrixRows').innerHTML = bandLabels
+    .map((label, band) => {
+      const header = `<th scope="row">${label}<small>${bandRanges[band]}</small></th>`
+      const values = takes
+        ? rows.map((counts) => cell(counts[band])).join('')
+        : band === 0
+        ? `<td id="matrixEmpty" rowspan="${bandLabels.length}">Play two or more keys together to start tracking.</td>`
+        : ''
+      return `<tr>${header}${values}</tr>`
+    })
     .join('')
 }
 

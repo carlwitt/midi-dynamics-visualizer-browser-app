@@ -175,6 +175,7 @@ section {
   background: currentColor;
 }
 #timingPlot {
+  --early: #345b6a;
   --label: 52px;
   --offset: 88px;
   display: grid;
@@ -222,7 +223,7 @@ section {
   color: var(--muted);
 }
 #matrixKey {
-  margin: 12px 0 0;
+  font-size: 13px;
   line-height: 1.45;
 }
 #matrixEmpty {
@@ -263,16 +264,37 @@ section {
   font-weight: 400;
 }
 #matrix td {
-  --tone: #345b6a;
   height: 38px;
   border-radius: 5px;
   background: #f5f1ea;
 }
-#matrix td:nth-child(4) {
+#timingBands > div,
+#matrix tr > :not(:first-child),
+.lane {
+  --tone: var(--early);
+}
+#timingBands > :nth-child(3),
+#matrix tr > :nth-child(4),
+.lane[data-band='2'] {
   --tone: var(--sage);
 }
-#matrix td:nth-child(n + 5) {
+#timingBands > :nth-child(n + 4),
+#matrix tr > :nth-child(n + 5),
+.lane[data-band='3'],
+.lane[data-band='4'] {
   --tone: var(--accent);
+}
+#timingBands > div,
+#matrix thead th:not(:first-child) {
+  background: color-mix(in srgb, var(--tone) 10%, var(--surface));
+}
+#timingBands > :is(:first-child, :last-child),
+#matrix thead th:is(:nth-child(2), :last-child) {
+  background: color-mix(in srgb, var(--tone) 21%, var(--surface));
+}
+#matrix thead th:not(:first-child) {
+  border-radius: 5px;
+  color: var(--tone);
 }
 #matrix td:not(:empty) {
   background: color-mix(in srgb, var(--tone) var(--weight), var(--surface));
@@ -370,25 +392,31 @@ section {
   height: clamp(190px, 40vh - 26px, 494px);
   isolation: isolate;
 }
+#timingBands,
 #ticks {
   position: absolute;
   inset: 0 var(--offset) 0 var(--label);
   z-index: -1;
 }
-#ticks span {
-  position: absolute;
-  height: 100%;
-  border-left: 1px dashed var(--line);
+#timingBands {
+  display: grid;
+  border-radius: 6px;
+  overflow: hidden;
 }
-#ticks span:first-child {
-  border-left: 1px solid #c37e62;
+#timingBands::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  height: 100%;
+  border-left: 1px solid var(--sage);
+  opacity: 0.6;
 }
 #ticks small {
   position: absolute;
   bottom: calc(100% + 6px);
   transform: translateX(-50%);
   color: var(--muted);
-  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 #lanes {
   height: 100%;
@@ -407,29 +435,35 @@ section {
 }
 .lane span {
   text-align: right;
+  font-variant-numeric: tabular-nums;
   font-size: 14px;
+  color: var(--tone);
 }
 .track {
-  height: 1px;
-  background: var(--line);
-}
-.delay {
   position: relative;
-  height: 3px;
-  top: -1px;
-  background: #c47c5e;
+  height: 1px;
+  background: #32292220;
 }
-.delay::after {
+.track::before,
+.track::after {
   content: '';
   position: absolute;
-  right: 0;
+  background: var(--tone);
+}
+.track::before {
+  left: min(50%, var(--onset));
+  right: min(50%, 100% - var(--onset));
+  height: 3px;
+  top: -1px;
+}
+.track::after {
+  left: var(--onset);
   top: 50%;
-  transform: translate(50%, -50%);
+  transform: translate(-50%, -50%);
   border-radius: 50%;
-  width: 14px;
-  height: 14px;
-  background: var(--accent);
-  box-shadow: 0 0 0 5px #a44f3015;
+  width: 13px;
+  height: 13px;
+  box-shadow: 0 0 0 2px var(--surface);
 }
 #timingEmpty {
   position: absolute;
@@ -590,6 +624,10 @@ footer {
     --label: 44px;
     --offset: 78px;
   }
+  #matrixKey {
+    flex-basis: 100%;
+  }
+  #matrixKey,
   .lane span,
   #ticks small {
     font-size: 12px;

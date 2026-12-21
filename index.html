@@ -3,7 +3,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Keyweight · MIDI piano practice</title>
-  <link rel="stylesheet" href="./style.css?v=72623e352a4f" />
+  <link rel="stylesheet" href="./style.css?v=bafcc5569bb5" />
   <header>
     <strong>
       <svg
@@ -89,10 +89,17 @@
         <div>
           <div class="timingHeadline">
             <b id="duration"></b>
-            <span id="order"></span>
+            <span>spread</span>
           </div>
           <div id="timeline">
-            <div id="ticks"></div>
+            <div id="timingBands" aria-hidden="true">
+              <div></div>
+              <div></div>
+              <div></div>
+              <div></div>
+              <div></div>
+            </div>
+            <div id="ticks" aria-hidden="true"></div>
             <div id="lanes"></div>
             <div id="timingEmpty">
               <b>Play a chord</b>
@@ -136,10 +143,6 @@
               Play two or more keys together to start tracking.
             </p>
           </div>
-          <p id="matrixKey">
-            Note 1 is the lowest. Timing is relative to each chord’s median
-            onset.
-          </p>
         </div>
       </div>
       <div id="rollPlot" hidden>
@@ -320,10 +323,10 @@
         </div>
       </div>
       <div class="stats" id="liveStats">
-        <span>Notes <b id="count">0</b></span>
-        <span id="spreadStat"
-          ><span id="spreadLabel">Velocity spread</span>
-          <b id="spread">—</b></span
+        <span id="countStat">Notes <b id="count">0</b></span>
+        <span id="spreadStat">Velocity spread <b id="spread">—</b></span>
+        <span id="matrixKey" hidden
+          >Note 1 is the lowest. 0 ms is the median onset.</span
         >
         <span id="pedal">Sustain off</span>
         <button id="clear" title="Clear notes, timing and piano roll">
@@ -336,5 +339,5 @@
       Bars show how hard you struck each key, from 1 to 127.
     </footer>
   </main>
-  <script type="module" src="./app.js?v=cb3788cf3370"></script>
+  <script type="module" src="./app.js?v=e3f31e163cda"></script>
 </html>

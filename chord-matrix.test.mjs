@@ -1,6 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { chordBands, ChordMatrix, timingBand } from './chord-matrix.mjs'
+import {
+  chordBands,
+  chordTiming,
+  ChordMatrix,
+  timingBand,
+} from './chord-matrix.mjs'
 import { Notes } from './notes.mjs'
 
 test('early and late have symmetric inclusive cutoffs at 8 and 16 ms', () => {
@@ -20,7 +25,35 @@ test('pitch order is independent of onset order and an outlier leaves the core i
     { pitch: 60, offset: 155 },
   ]
   assert.deepEqual(chordBands(notes), [1, 2, 4, 3, 0])
+  assert.deepEqual(
+    chordTiming(notes).map((n) => n.delta),
+    [-8, 0, 135, 8, -20]
+  )
   assert.equal(notes[0].pitch, 72)
+})
+
+test('live offsets and matrix columns share the unrounded median and band edges', () => {
+  const timing = (...offsets) =>
+    chordTiming(offsets.map((offset, pitch) => ({ pitch, offset })))
+  assert.deepEqual(timing(), [])
+  assert.equal(timing(0)[0].delta, 0)
+  assert.deepEqual(
+    timing(0, 17).map((n) => n.delta),
+    [-8.5, 8.5]
+  )
+  const chord = timing(0, 8, 16, 24, 32)
+  assert.deepEqual(
+    chord.map((n) => n.delta),
+    [-16, -8, 0, 8, 16]
+  )
+  assert.deepEqual(
+    chord.map((n) => n.band),
+    [0, 1, 2, 3, 4]
+  )
+  assert.deepEqual(
+    timing(0, 160, 160).map((n) => n.delta),
+    [-160, 0, 0]
+  )
 })
 
 test('even chords use the midpoint of the two central onsets, including dyads', () => {

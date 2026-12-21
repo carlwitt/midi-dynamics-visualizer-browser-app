@@ -13,7 +13,7 @@ In Note velocity mode, the color scale runs from honey at velocity 10 through te
 
 **Note velocity** shows how hard you struck each sounding key. Spread is the difference between the strongest and weakest sounding notes. Stripes mark released keys still sounding under sustain. MIDI data stays in the browser.
 
-**[Chord timing](https://carlwitt.github.io/midi-dynamics-visualizer-browser-app/#timing)** plots one dot per note. The first strike is at 0 ms. The large number measures the gap between the first and last note. Dots line up vertically for simultaneous MIDI events. The scale expands from 40 to 80 or 160 ms for wider chords.
+**[Chord timing](https://carlwitt.github.io/midi-dynamics-visualizer-browser-app/#timing)** centers the latest chord on its median onset at 0 ms. Each dot shows a note's signed difference from that center. The blue bands show early strikes, green shows on time and terracotta shows late strikes. The darker outer bands start at 16 ms on either side. The chart expands symmetrically for wider chords. The spread above it measures the gap from the first to the last strike.
 
 Notes within 160 ms of the first strike form a chord. Repeating a key on the same channel or playing after this window starts a new attempt. The result stays visible through note releases and pedal changes. Switch modes without losing the last timing result.
 

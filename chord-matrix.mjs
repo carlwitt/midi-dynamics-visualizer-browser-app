@@ -1,19 +1,32 @@
+export const EARLY_LATE_MS = 8
+export const VERY_EARLY_LATE_MS = 16
+
 // The five columns run from very early to very late. Compare unrounded
 // timestamps so opposite deviations always fall in symmetric bands.
 export function timingBand(delta) {
   const magnitude = Math.abs(delta)
-  const distance = magnitude >= 16 ? 2 : magnitude >= 8 ? 1 : 0
+  const distance =
+    magnitude >= VERY_EARLY_LATE_MS ? 2 : magnitude >= EARLY_LATE_MS ? 1 : 0
   return 2 + Math.sign(delta) * distance
 }
 
-export function chordBands(notes) {
+// The live chart and matrix use the same pitch order and median.
+export function chordTiming(notes) {
+  if (!notes.length) return []
   const times = notes.map((n) => n.offset).sort((a, b) => a - b)
   const middle = Math.floor(times.length / 2)
   const core =
     times.length % 2 ? times[middle] : (times[middle - 1] + times[middle]) / 2
   return [...notes]
     .sort((a, b) => a.pitch - b.pitch || a.channel - b.channel)
-    .map((note) => timingBand(note.offset - core))
+    .map((note) => {
+      const delta = note.offset - core
+      return { ...note, delta, band: timingBand(delta) }
+    })
+}
+
+export function chordBands(notes) {
+  return chordTiming(notes).map((note) => note.band)
 }
 
 function addTake(summary, bands) {

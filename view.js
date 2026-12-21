@@ -1,6 +1,11 @@
 import { velocityColor } from './palette.mjs?v=6f50af3a002b'
 import { PianoRoll } from './roll.js?v=5c53a67be8c5'
-import { CHORD_WINDOW_MS } from './notes.mjs?v=539c902f28db'
+import {
+  chordTiming,
+  timingBand,
+  EARLY_LATE_MS,
+  VERY_EARLY_LATE_MS,
+} from './chord-matrix.mjs?v=6c6d1c8ecaff'
 export const $ = (id) => document.getElementById(id)
 export const name = (pitch) =>
   'C C♯ D D♯ E F F♯ G G♯ A A♯ B'.split(' ')[pitch % 12] +
@@ -12,48 +17,58 @@ for (const n of [0, 32, 64, 96, 127]) {
   )
 }
 
+const bandLabels = Array.from(
+  document.querySelectorAll('#matrix thead th:not(:first-child)'),
+  (th) => th.firstChild.textContent.trim()
+)
+
+function signedMs(value) {
+  let rounded = Number(value.toFixed(2))
+  // Don't round a strike just inside a band into the next category.
+  if (timingBand(rounded) !== timingBand(value))
+    rounded = Math.trunc(value * 100) / 100
+  return (rounded > 0 ? '+' : '') + rounded
+}
+
 function renderTiming(chord) {
-  const notes = [...chord.values()].sort(
-    (a, b) => a.pitch - b.pitch || a.channel - b.channel
-  )
+  const notes = chordTiming([...chord.values()])
   const spread = Math.max(0, ...notes.map((n) => n.offset))
-  const scale = spread <= 40 ? 40 : spread <= 80 ? 80 : CHORD_WINDOW_MS
-  const at = (offset) =>
-    notes
-      .filter((n) => n.offset === offset)
-      .map((n) => name(n.pitch))
-      .join(', ')
-  const ms = (value) => Number(value.toFixed(1)) + ' ms'
-  $('count').textContent = notes.length
-  $('spread').textContent = ms(CHORD_WINDOW_MS)
+  const peak = Math.max(0, ...notes.map((n) => Math.abs(n.delta)))
+  // Expand both sides together. Zero stays centered and the band edges
+  // always represent the original 8 and 16 ms thresholds.
+  let limit = 3 * EARLY_LATE_MS
+  while (peak > limit) limit *= 2
+  const position = (delta) => 50 + (50 * delta) / limit
   $('timingEmpty').hidden = !!notes.length
-  $('duration').textContent = notes.length > 1 ? ms(spread) : '— ms'
-  $('order').textContent = !notes.length
-    ? 'First to last note'
-    : notes.length === 1
-    ? at(0) + ' only · Play two or more keys'
-    : !spread
-    ? 'All notes together'
-    : at(0) + ' first · ' + at(spread) + ' last'
-  $('ticks').innerHTML = [0, 1, 2, 3, 4]
-    .map(
-      (tick) =>
-        `<span style="left:${tick * 25}%"><small>${(tick * scale) / 4}${
-          tick === 4 ? ' ms' : ''
-        }</small></span>`
-    )
+  $('duration').textContent =
+    notes.length > 1 ? Number(spread.toFixed(1)) + ' ms' : '— ms'
+  $('timingBands').style.gridTemplateColumns = [
+    limit - VERY_EARLY_LATE_MS,
+    VERY_EARLY_LATE_MS - EARLY_LATE_MS,
+    2 * EARLY_LATE_MS,
+    VERY_EARLY_LATE_MS - EARLY_LATE_MS,
+    limit - VERY_EARLY_LATE_MS,
+  ]
+    .map((width) => width + 'fr')
+    .join(' ')
+  $('ticks').innerHTML = [-2, -1, 0, 1, 2]
+    .map((i) => {
+      const ms = (limit * i) / 3
+      return `<small style="left:${position(ms)}%">${signedMs(ms)}</small>`
+    })
     .join('')
   $('lanes').innerHTML = notes
-    .map(
-      ({ pitch, offset, channel }) =>
-        `<div class="lane" title="Channel ${channel + 1}">
-      <b>${name(pitch)}</b>
-      <div class="track"><div class="delay" style="width:${
-        (100 * offset) / scale
-      }%"></div></div>
-      <span>${offset ? '+' : ''}${ms(offset)}</span>
-    </div>`
-    )
+    .map(({ pitch, delta, channel, band }) => {
+      const x = position(delta)
+      const category = bandLabels[band]
+      return `<div class="lane" data-band="${band}" title="${category} · Channel ${
+        channel + 1
+      }">
+        <b>${name(pitch)}</b>
+        <div class="track" style="--onset:${x}%"></div>
+        <span>${signedMs(delta)} ms</span>
+      </div>`
+    })
     .join('')
 }
 

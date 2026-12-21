@@ -1,7 +1,7 @@
 import { Microscope } from './microscope.js?v=05fedd08034a'
 import { MIDI_SERVICE, openBluetoothMidi } from './ble-midi.mjs?v=93354c56c545'
 import { Notes, CHORD_WINDOW_MS } from './notes.mjs?v=539c902f28db'
-import { ChordMatrix } from './chord-matrix.mjs?v=40eedbd62117'
+import { ChordMatrix } from './chord-matrix.mjs?v=6c6d1c8ecaff'
 import {
   $,
   name,
@@ -9,7 +9,7 @@ import {
   renderMatrix,
   status,
   checkSupport,
-} from './view.js?v=38168c9399ba'
+} from './view.js?v=242c37f02436'
 const microscope = new Microscope(name)
 const hints = {
   ornament:
@@ -37,9 +37,9 @@ function setMode(selected) {
     $(key + 'Mode').setAttribute('aria-pressed', String(mode === key))
     $(key + 'Plot').hidden = mode !== key
   }
-  $('spreadLabel').textContent =
-    mode === 'timing' ? 'Chord window' : 'Velocity spread'
-  $('spreadStat').hidden = mode === 'roll'
+  $('countStat').hidden = mode === 'timing'
+  $('spreadStat').hidden = mode !== 'velocity'
+  $('matrixKey').hidden = mode !== 'timing'
   $('liveStats').hidden = mode === 'ornament'
   if (mode === 'ornament') microscope.draw()
   if (mode === 'timing') renderMatrix(matrix)
